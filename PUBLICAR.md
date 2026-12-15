@@ -1,5 +1,8 @@
 # Cómo publicar Luztoria en GitHub Pages
 
+**Tu app:** https://luztoriafilms-prog.github.io/Luztoria-habits/  
+**Repositorio:** https://github.com/luztoriafilms-prog/Luztoria-habits
+
 La app no tiene servidor: GitHub solo entrega los archivos. Tus datos nunca
 salen de tu celular o tu computadora.
 
