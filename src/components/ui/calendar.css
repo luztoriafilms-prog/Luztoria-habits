@@ -1,0 +1,91 @@
+.cal {
+  padding: 14px;
+}
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.cal-title {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.cal-wd {
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  padding-bottom: 4px;
+}
+.cal-day {
+  position: relative;
+  aspect-ratio: 1;
+  max-height: 46px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.15s, border-color 0.15s;
+}
+.cal-day:hover:not(:disabled) {
+  border-color: var(--line-strong);
+}
+.cal-day:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+.cal-day.is-out {
+  opacity: 0.35;
+}
+.cal-day.is-today {
+  border-color: var(--gold-line);
+}
+.cal-day.is-sel {
+  background: var(--gold);
+  color: #16130a;
+  font-weight: 700;
+}
+/* Puntito con el color del ánimo de ese día */
+.cal-day::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: transparent;
+}
+.cal-day.has-entry::after {
+  background: var(--text-2);
+}
+.cal-day.mood-1::after {
+  background: #8a5a52;
+}
+.cal-day.mood-2::after {
+  background: #9c7a4f;
+}
+.cal-day.mood-3::after {
+  background: #a8935a;
+}
+.cal-day.mood-4::after {
+  background: #c9a227;
+}
+.cal-day.mood-5::after {
+  background: #f0cd52;
+  box-shadow: 0 0 6px rgba(240, 205, 82, 0.7);
+}
+.cal-day.is-sel::after {
+  background: #16130a;
+  box-shadow: none;
+}

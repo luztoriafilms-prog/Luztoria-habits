@@ -1,0 +1,88 @@
+import { db } from './schema';
+import type { Habit, HabitLog, ISODate, LogLevel, Setting } from './types';
+import { today } from '../domain/dates';
+
+async function tombstone(table: string, key: string) {
+  await db.tombstones.put({ id: `${table}|${key}`, table, key, deletedAt: Date.now() });
+}
+
+/**
+ * Marca un hábito en una fecha. Si ya estaba con ese mismo nivel, lo desmarca.
+ * Devuelve el nivel resultante (o null si quedó sin marcar).
+ */
+export async function toggleLog(
+  habitId: string,
+  date: ISODate,
+  level: LogLevel,
+): Promise<LogLevel | null> {
+  return db.transaction('rw', [db.habitLogs, db.tombstones], async () => {
+    const current = await db.habitLogs.get([habitId, date]);
+    if (current?.level === level) {
+      await db.habitLogs.delete([habitId, date]);
+      await tombstone('habitLogs', `${habitId}|${date}`);
+      return null;
+    }
+    const log: HabitLog = { habitId, date, level, updatedAt: Date.now() };
+    await db.habitLogs.put(log);
+    await db.tombstones.delete(`habitLogs|${habitId}|${date}`);
+    return level;
+  });
+}
+
+export type HabitDraft = Omit<Habit, 'id' | 'order' | 'archived' | 'createdAt' | 'updatedAt'>;
+
+export async function createHabit(draft: HabitDraft): Promise<string> {
+  const last = await db.habits.orderBy('order').last();
+  const id = crypto.randomUUID();
+  await db.habits.add({
+    ...draft,
+    id,
+    order: (last?.order ?? -1) + 1,
+    archived: 0,
+    createdAt: today(),
+    updatedAt: Date.now(),
+  });
+  return id;
+}
+
+export async function updateHabit(id: string, draft: HabitDraft): Promise<void> {
+  const current = await db.habits.get(id);
+  if (!current) return;
+  // put (no update) para que los campos opcionales vaciados se borren de verdad.
+  await db.habits.put({
+    ...draft,
+    id,
+    order: current.order,
+    archived: current.archived,
+    archivedAt: current.archivedAt,
+    createdAt: current.createdAt,
+    updatedAt: Date.now(),
+  });
+}
+
+/** Archivar conserva todo el historial; el hábito deja de aparecer en Hoy. */
+export async function setArchived(id: string, archived: boolean): Promise<void> {
+  const current = await db.habits.get(id);
+  if (!current) return;
+  const next: Habit = { ...current, archived: archived ? 1 : 0, updatedAt: Date.now() };
+  if (archived) next.archivedAt = today();
+  else delete next.archivedAt;
+  await db.habits.put(next);
+}
+
+export async function reorderHabits(ids: string[]): Promise<void> {
+  const now = Date.now();
+  await db.transaction('rw', db.habits, async () => {
+    await Promise.all(ids.map((id, order) => db.habits.update(id, { order, updatedAt: now })));
+  });
+}
+
+export async function getSetting<T>(key: string, fallback: T): Promise<T> {
+  const row = await db.settings.get(key);
+  return row ? (row.value as T) : fallback;
+}
+
+export async function setSetting(key: string, value: unknown): Promise<void> {
+  const row: Setting = { key, value, updatedAt: Date.now() };
+  await db.settings.put(row);
+}

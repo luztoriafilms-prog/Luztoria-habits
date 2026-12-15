@@ -1,0 +1,70 @@
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 28px;
+  background: radial-gradient(ellipse at 50% 45%, #141311 0%, var(--bg) 60%);
+  cursor: pointer;
+}
+
+.intro-logo {
+  position: relative;
+  width: min(78vw, 520px);
+  aspect-ratio: 1700 / 520;
+}
+
+/* El barrido de luz solo se ve dentro de las letras */
+.intro-sweep-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask: url('../../assets/luztoria-logo.webp') center / 100% 100% no-repeat;
+  mask: url('../../assets/luztoria-logo.webp') center / 100% 100% no-repeat;
+}
+
+.intro-text {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Medidas calculadas por scripts/build-logo.mjs */
+.intro-aperture {
+  position: absolute;
+  left: 54.147%;
+  top: 24.135%;
+  width: 14.941%;
+  aspect-ratio: 1;
+}
+
+.intro-glow {
+  position: absolute;
+  left: 61.6%;
+  top: 48.5%;
+  width: 40%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(242, 196, 30, 0.42) 0%, rgba(201, 162, 39, 0.12) 38%, transparent 68%);
+  pointer-events: none;
+}
+
+.intro-sweep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 38%, rgba(255, 236, 170, 0.85) 50%, transparent 62%);
+}
+
+.intro-tag {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}

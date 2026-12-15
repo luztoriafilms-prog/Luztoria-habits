@@ -1,0 +1,226 @@
+.focus header {
+  display: grid;
+  gap: 8px;
+}
+
+.timer {
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+  margin: 26px 0 8px;
+}
+.timer-ring {
+  position: relative;
+  width: min(78vw, 300px);
+  aspect-ratio: 1;
+}
+.timer-ring::before {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(201, 162, 39, 0.09), transparent 70%);
+}
+.timer.is-break .timer-ring::before {
+  background: radial-gradient(circle, rgba(122, 158, 159, 0.12), transparent 70%);
+}
+.timer-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.timer-track {
+  fill: none;
+  stroke: rgba(237, 232, 223, 0.06);
+  stroke-width: 6;
+}
+.timer-arc {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 8px rgba(201, 162, 39, 0.45));
+}
+.timer.is-break .timer-arc {
+  stroke: #7a9e9f;
+  filter: drop-shadow(0 0 8px rgba(122, 158, 159, 0.45));
+}
+.timer-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+}
+.timer-phase {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.timer.is-break .timer-phase {
+  color: #9bc0c1;
+}
+.timer-clock {
+  font-family: var(--font-serif);
+  font-size: clamp(64px, 19vw, 84px);
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: 0.01em;
+}
+.timer-cycle {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+.timer-cycle i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid var(--gold-line);
+}
+.timer-cycle i.on {
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+.timer-controls {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+.icon-btn.big {
+  width: 52px;
+  height: 52px;
+}
+.play {
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--gold);
+  color: #16130a;
+  box-shadow: 0 0 0 8px rgba(201, 162, 39, 0.1), 0 10px 30px rgba(201, 162, 39, 0.25);
+}
+.timer.is-break .play {
+  background: #7a9e9f;
+  box-shadow: 0 0 0 8px rgba(122, 158, 159, 0.12);
+}
+
+.focus-projects {
+  display: grid;
+  gap: 10px;
+  margin-top: 26px;
+}
+.focus-projects .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.proj-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.proj-add input {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--gold);
+  background: var(--surface);
+  outline: none;
+  font-size: 13px;
+  width: 200px;
+}
+
+.cfg-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+.cfg {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  margin-top: 6px;
+  overflow: hidden;
+}
+.stepper {
+  display: grid;
+  grid-template-columns: 1fr 34px 110px 34px;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.stepper .icon-btn {
+  width: 34px;
+  height: 34px;
+}
+.stepper b {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.stepper small {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.focus-totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.focus-totals .card {
+  display: grid;
+  gap: 4px;
+  padding: 14px 12px;
+}
+.focus-totals .card > span {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.focus-totals strong {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+  line-height: 1.1;
+}
+.focus-totals small {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.chart-caption {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.timer-phase {
+  white-space: nowrap;
+}
+.timer-phase svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}

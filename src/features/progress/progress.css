@@ -1,0 +1,224 @@
+.progress header {
+  display: grid;
+  gap: 8px;
+}
+
+.progress-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 24px 0 18px;
+}
+.period-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.period-label {
+  font-variant-numeric: lining-nums;
+  min-width: 128px;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* Resumen */
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 20px;
+  background: radial-gradient(ellipse at 15% 50%, rgba(201, 162, 39, 0.08), transparent 60%), var(--surface);
+}
+.summary-num {
+  font-variant-numeric: lining-nums tabular-nums;
+  font-family: var(--font-serif);
+  font-size: 44px;
+  font-weight: 500;
+  line-height: 1;
+}
+.summary-num span:last-child {
+  font-size: 20px;
+  color: var(--gold);
+  margin-left: 2px;
+}
+.summary-stats {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.summary-stats dt {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.summary-stats dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+.summary-stats small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* Frases */
+.insights {
+  margin: 30px 0 6px;
+  display: grid;
+  gap: 14px;
+}
+.insights p {
+  font-variant-numeric: lining-nums;
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(22px, 5.6vw, 28px);
+  line-height: 1.3;
+  color: var(--text-2);
+}
+
+.section-note {
+  margin: -8px 0 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.section-note em {
+  color: var(--text-2);
+}
+
+.chart-card {
+  padding: 18px 16px 14px;
+}
+
+/* Anillos por hábito */
+.rings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 18px 10px;
+}
+.ring-cell {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.ring-name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.ring-cell-pct {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Rachas */
+.streaks {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+}
+.streaks li {
+  display: grid;
+  grid-template-columns: 34px 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+}
+.streaks li + li {
+  border-top: 1px solid var(--line);
+}
+.streak-icon {
+  display: grid;
+  place-items: center;
+}
+.streak-name {
+  display: grid;
+  gap: 2px;
+  font-weight: 550;
+}
+.streak-risk {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #e0a24a;
+}
+.streak-now {
+  font-variant-numeric: lining-nums tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 600;
+}
+.streak-now svg {
+  color: var(--muted);
+}
+.streak-now svg.lit {
+  color: var(--gold);
+  filter: drop-shadow(0 0 6px rgba(201, 162, 39, 0.6));
+}
+.streak-best {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 44px;
+  justify-content: flex-end;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Categorías */
+.cat-list {
+  display: grid;
+  gap: 14px;
+  padding: 18px 16px;
+}
+.hbar {
+  display: grid;
+  grid-template-columns: 92px 1fr 48px;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.hbar-track {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(237, 232, 223, 0.06);
+  overflow: hidden;
+}
+.hbar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  transform-origin: left;
+  background: linear-gradient(90deg, rgba(201, 162, 39, 0.6), var(--gold));
+}
+.hbar-pct {
+  text-align: right;
+  color: var(--text-2);
+}
+
+.heat-chips {
+  margin-bottom: 12px;
+}
+.heat-chips .chip {
+  min-height: 34px;
+  padding: 0 13px;
+  font-size: 13px;
+}
+
+@media (max-width: 420px) {
+  .summary {
+    gap: 16px;
+    padding: 16px;
+  }
+}

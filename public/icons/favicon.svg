@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#C9A227" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#C9A227" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  
+  
+  
+    <clipPath id="ap"><circle cx="32" cy="32" r="30"/></clipPath>
+    <g clip-path="url(#ap)">
+      <circle cx="32" cy="32" r="30" fill="#F7C917"/>
+      <g stroke="#0B0B0C" stroke-width="1.95" stroke-linecap="butt"><line x1="11.36" y1="31.51" x2="51.26" y2="-37.60"/><line x1="22.10" y1="13.88" x2="101.90" y2="13.88"/><line x1="42.74" y1="14.37" x2="82.64" y2="83.47"/><line x1="52.64" y1="32.49" x2="12.74" y2="101.60"/><line x1="41.90" y1="50.12" x2="-37.90" y2="50.12"/><line x1="21.26" y1="49.63" x2="-18.64" y2="-19.47"/></g>
+      <polygon points="11.52,32.00 21.76,14.26 42.24,14.26 52.48,32.00 42.24,49.74 21.76,49.74" fill="#0B0B0C"/>
+    </g>
+</svg>

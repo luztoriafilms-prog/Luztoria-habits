@@ -1,0 +1,323 @@
+.today-head {
+  display: grid;
+  gap: 10px;
+}
+.today-logo {
+  margin-bottom: 18px;
+  opacity: 0.9;
+}
+.today-name {
+  font-style: italic;
+  color: var(--gold);
+  font-weight: 500;
+}
+
+.today-ring {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin: 36px 0 12px;
+  position: relative;
+}
+.today-ring::before {
+  /* Halo dorado detrás del anillo */
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 300px;
+  height: 300px;
+  translate: -50% -55%;
+  background: radial-gradient(circle, rgba(201, 162, 39, 0.1) 0%, transparent 65%);
+  pointer-events: none;
+}
+.ring-number {
+  font-family: var(--font-serif);
+  font-size: 68px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ring-pct {
+  font-size: 30px;
+  color: var(--gold);
+  margin-left: 4px;
+}
+.ring-caption {
+  margin-top: 8px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.today-cheer {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 20px;
+  color: var(--gold);
+}
+
+.today-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: 28px 0 14px;
+}
+.today-list-head .section-title {
+  margin: 0;
+}
+.today-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.habit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.habit-row {
+  --habit: var(--gold);
+}
+.habit-hit {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 12px 14px 12px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  cursor: pointer;
+  transition: border-color 0.3s var(--ease), background 0.3s var(--ease), transform 0.15s;
+}
+.habit-hit:active {
+  transform: scale(0.985);
+}
+.habit-row.is-done .habit-hit {
+  border-color: var(--gold-line);
+  background: linear-gradient(90deg, rgba(201, 162, 39, 0.1), var(--surface) 70%);
+}
+.habit-row.is-minimum .habit-hit {
+  border-color: rgba(201, 162, 39, 0.22);
+  background: linear-gradient(90deg, rgba(201, 162, 39, 0.05), var(--surface) 70%);
+}
+
+/* Barra que se llena mientras mantenés presionado */
+.habit-hold {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  background: linear-gradient(90deg, rgba(201, 162, 39, 0.05), rgba(201, 162, 39, 0.16));
+  pointer-events: none;
+}
+
+.habit-icon {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  color: var(--habit);
+  background: color-mix(in srgb, var(--habit) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--habit) 25%, transparent);
+}
+
+.habit-text {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.habit-name {
+  font-weight: 600;
+  font-size: 16px;
+  transition: color 0.3s;
+}
+.habit-row.is-done .habit-name {
+  color: var(--gold);
+}
+.habit-sub,
+.habit-after {
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.habit-after {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-2);
+  opacity: 0.7;
+}
+
+.habit-check {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+}
+.habit-row.is-done .habit-check,
+.habit-row.is-minimum .habit-check {
+  border-color: transparent;
+}
+.habit-check-fill {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #16130a;
+  box-shadow: 0 0 18px rgba(201, 162, 39, 0.45);
+}
+.habit-row.is-minimum .habit-check-fill {
+  background: transparent;
+  border: 1.5px solid var(--gold);
+  color: var(--gold);
+  box-shadow: none;
+}
+.habit-min-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.today-empty {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding: 22px;
+}
+.today-empty p {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.quick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 28px;
+}
+.quick-card {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 18px 16px;
+  color: var(--gold);
+  text-decoration: none;
+  transition: border-color 0.2s;
+}
+.quick-card:hover {
+  border-color: var(--gold-line);
+}
+.quick-card span {
+  display: grid;
+  gap: 2px;
+}
+.quick-card strong {
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-weight: 600;
+}
+.quick-card small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.quick-arrow {
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  color: var(--muted);
+}
+
+/* Visión del año en Hoy */
+.vstrip {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+}
+.vstrip-aff {
+  position: relative;
+  margin: 0;
+  padding: 2px 0 2px 24px;
+  font-family: var(--font-serif);
+  font-size: clamp(20px, 5.4vw, 24px);
+  line-height: 1.35;
+  color: var(--text);
+}
+.vstrip-aff > svg {
+  position: absolute;
+  left: 0;
+  top: 6px;
+  color: var(--gold);
+  opacity: 0.6;
+}
+.vstrip-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  padding-left: 24px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13px;
+}
+.vstrip-word {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 18px;
+  color: var(--gold);
+}
+.vstrip-word small {
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  margin-right: 4px;
+}
+.vstrip-goal b {
+  color: var(--text-2);
+  font-weight: 600;
+}
+.vstrip-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  color: var(--text-2);
+  text-decoration: none;
+  font-size: 14px;
+}
+.vstrip-empty svg {
+  flex: none;
+  color: var(--gold);
+}
+.vstrip-empty strong {
+  color: var(--gold);
+  font-weight: 600;
+}

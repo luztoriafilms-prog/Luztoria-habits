@@ -1,0 +1,99 @@
+.heatmap-scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-3) transparent;
+  padding-bottom: 6px;
+}
+.hm-label {
+  font-size: 10px;
+  fill: var(--muted);
+  font-family: var(--font-sans);
+}
+.hm-cell {
+  cursor: pointer;
+  opacity: 0;
+  animation: hm-in 0.5s var(--ease) forwards;
+  transition: stroke 0.15s;
+}
+@keyframes hm-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hm-l-1 {
+  fill: rgba(237, 232, 223, 0.025);
+}
+.hm-l0 {
+  fill: rgba(237, 232, 223, 0.07);
+}
+.hm-l1 {
+  fill: rgba(201, 162, 39, 0.25);
+}
+.hm-l2 {
+  fill: rgba(201, 162, 39, 0.48);
+}
+.hm-l3 {
+  fill: rgba(201, 162, 39, 0.72);
+}
+.hm-l4 {
+  fill: var(--gold);
+}
+.hm-cell.is-today {
+  stroke: var(--text-2);
+  stroke-width: 1;
+}
+.hm-cell.is-sel {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.heatmap-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.heatmap-sel:first-letter {
+  text-transform: uppercase;
+}
+.heatmap-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.heatmap-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.heatmap-legend i.hm-l0 {
+  background: rgba(237, 232, 223, 0.07);
+}
+.heatmap-legend i.hm-l1 {
+  background: rgba(201, 162, 39, 0.25);
+}
+.heatmap-legend i.hm-l2 {
+  background: rgba(201, 162, 39, 0.48);
+}
+.heatmap-legend i.hm-l3 {
+  background: rgba(201, 162, 39, 0.72);
+}
+.heatmap-legend i.hm-l4 {
+  background: var(--gold);
+}
+/* Arranca mostrando lo más reciente (derecha) sin depender de JavaScript. */
+.heatmap-scroll {
+  direction: rtl;
+}
+.heatmap-scroll > svg {
+  direction: ltr;
+}

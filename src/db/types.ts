@@ -1,0 +1,168 @@
+/** Fecha de calendario local, 'YYYY-MM-DD'. */
+export type ISODate = string;
+
+/** 1 = lunes … 7 = domingo (ISO). */
+export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+export type Categoria = 'cuerpo' | 'mente' | 'espiritu' | 'trabajo' | 'relaciones';
+
+export type Frequency = { kind: 'daily' } | { kind: 'days'; days: Weekday[] };
+
+/**
+ * Todo registro lleva `updatedAt` (ms). Sirve para fusionar respaldos entre
+ * dispositivos: gana la versión más reciente de cada registro.
+ */
+interface Synced {
+  updatedAt: number;
+}
+
+export interface Habit extends Synced {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+  identity: string;
+  frequency: Frequency;
+  target?: { value: number; unit: string };
+  minimum: string;
+  after?: string;
+  category: Categoria;
+  order: number;
+  archived: 0 | 1;
+  createdAt: ISODate;
+  archivedAt?: ISODate;
+}
+
+export type LogLevel = 'full' | 'minimum';
+
+export interface HabitLog extends Synced {
+  habitId: string;
+  date: ISODate;
+  level: LogLevel;
+  value?: number;
+}
+
+export interface JournalEntry extends Synced {
+  date: ISODate;
+  mood?: 1 | 2 | 3 | 4 | 5;
+  energy?: 1 | 2 | 3 | 4 | 5;
+  gratitude: [string, string, string];
+  intention: string;
+  note: string;
+  /** Emociones marcadas (ids de EMOTIONS) */
+  emotions?: string[];
+  /** Actividades agregadas a mano en "Hoy hice" */
+  activities?: string[];
+  /** "Algo bueno que pasó" */
+  goodThing?: string;
+}
+
+export type GoalArea = Categoria | 'finanzas';
+
+export type GoalMeasure =
+  | { kind: 'check' }
+  /** Avance manual: "Ahorrar ₡1 000 000", "Leer 24 libros" */
+  | { kind: 'number'; target: number; unit: string; current: number }
+  /** Se calcula solo con las veces que se cumplió un hábito en el año */
+  | { kind: 'habit'; habitId: string; target: number };
+
+export interface Goal extends Synced {
+  id: string;
+  year: number;
+  title: string;
+  why: string;
+  area: GoalArea;
+  measure: GoalMeasure;
+  done: 0 | 1;
+  order: number;
+  createdAt: number;
+}
+
+export interface Vision extends Synced {
+  year: number;
+  /** Palabra del año */
+  word: string;
+  /** "Mi 2027 es…" */
+  statement: string;
+}
+
+export interface Affirmation extends Synced {
+  id: string;
+  /** Las palabras entre *asteriscos* se resaltan en dorado */
+  text: string;
+  order: number;
+  archived: 0 | 1;
+}
+
+export interface Project extends Synced {
+  id: string;
+  name: string;
+  color: string;
+  archived: 0 | 1;
+}
+
+export interface FocusSession extends Synced {
+  id: string;
+  date: ISODate;
+  startedAt: number;
+  minutes: number;
+  planned: number;
+  projectId?: string;
+  completed: boolean;
+}
+
+export type TxType = 'gasto' | 'ingreso' | 'inversion';
+export type Currency = 'CRC' | 'USD';
+
+export interface Transaction extends Synced {
+  id: string;
+  type: TxType;
+  /** Entero en céntimos / centavos. */
+  amount: number;
+  currency: Currency;
+  /** Colones por US$1 en el momento de registrar. */
+  fxRate: number;
+  categoryId: string;
+  date: ISODate;
+  note?: string;
+  createdAt: number;
+}
+
+export interface FinanceCategory extends Synced {
+  id: string;
+  name: string;
+  type: TxType;
+  icon: string;
+  color: string;
+  order: number;
+  archived: 0 | 1;
+}
+
+export interface WeeklyReview extends Synced {
+  weekStart: ISODate;
+  worked: string;
+  didnt: string;
+  adjust: string;
+  summary: {
+    habitRate: number;
+    perHabit: { habitId: string; name: string; rate: number }[];
+    focusMinutes: number;
+    moodAvg?: number;
+    incomeCRC: number;
+    expenseCRC: number;
+  };
+}
+
+export interface Setting extends Synced {
+  key: string;
+  value: unknown;
+}
+
+/** Marca de borrado, para que una fusión entre dispositivos no "reviva" lo borrado. */
+export interface Tombstone {
+  /** `${tabla}|${clave}` */
+  id: string;
+  table: string;
+  key: string;
+  deletedAt: number;
+}

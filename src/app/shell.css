@@ -1,0 +1,116 @@
+.shell {
+  min-height: 100%;
+}
+
+.main {
+  min-height: 100%;
+}
+
+/* ---------- Celular: barra inferior ---------- */
+.side-nav {
+  display: none;
+}
+
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  height: calc(var(--nav-h) + var(--safe-b));
+  padding-bottom: var(--safe-b);
+  background: rgba(11, 11, 12, 0.86);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  border-top: 1px solid var(--line);
+}
+
+.bottom-link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 10.5px;
+  font-weight: 550;
+  letter-spacing: 0.04em;
+  transition: color 0.2s;
+}
+.bottom-link.is-active {
+  color: var(--gold);
+}
+.bottom-glow {
+  position: absolute;
+  top: 0;
+  width: 28px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--gold);
+  box-shadow: 0 0 14px 2px rgba(201, 162, 39, 0.5);
+}
+
+/* ---------- Desktop: navegación lateral ---------- */
+@media (min-width: 900px) {
+  .bottom-nav {
+    display: none;
+  }
+
+  .side-nav {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--side-w);
+    padding: 32px 16px;
+    border-right: 1px solid var(--line);
+    background: linear-gradient(180deg, #0e0e10 0%, var(--bg) 100%);
+    z-index: 50;
+  }
+
+  .brand {
+    padding: 4px 14px 40px;
+  }
+  .mobile-only {
+    display: none !important;
+  }
+
+  .side-nav nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .side-link {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    color: var(--text-2);
+    text-decoration: none;
+    font-weight: 500;
+    transition: background 0.2s, color 0.2s;
+  }
+  .side-link:hover {
+    background: var(--surface);
+    color: var(--text);
+  }
+  .side-link.active {
+    background: var(--gold-soft);
+    color: var(--gold);
+  }
+
+  .main {
+    margin-left: var(--side-w);
+  }
+
+  .page {
+    padding-top: 56px;
+    padding-bottom: 64px;
+  }
+}

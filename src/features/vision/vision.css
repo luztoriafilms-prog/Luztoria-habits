@@ -1,0 +1,253 @@
+.vision-head {
+  display: grid;
+  gap: 8px;
+}
+.vision-year {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vision-year .page-title {
+  font-variant-numeric: lining-nums;
+}
+
+/* Palabra del año */
+.word {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+  padding: 26px 20px 20px;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 0%, rgba(201, 162, 39, 0.14), transparent 65%), var(--surface);
+  border-color: rgba(201, 162, 39, 0.22);
+}
+.word-display,
+.word-input {
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: clamp(44px, 13vw, 72px);
+  font-weight: 600;
+  font-style: italic;
+  line-height: 1.05;
+  color: var(--gold);
+  text-shadow: 0 0 40px rgba(201, 162, 39, 0.35);
+  outline: none;
+  padding: 0;
+}
+.word-input::placeholder {
+  color: rgba(201, 162, 39, 0.25);
+}
+.statement {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.statement textarea {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 14px 4px 0;
+  background: none;
+  resize: none;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1.4;
+  color: var(--text);
+  outline: none;
+}
+.statement textarea::placeholder {
+  color: #55524c;
+}
+
+/* Avance del año */
+.year-progress {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 16px;
+}
+.year-progress > div {
+  display: grid;
+  grid-template-columns: 110px 1fr 48px;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.yp-label {
+  color: var(--text-2);
+}
+.yp-track {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(237, 232, 223, 0.06);
+  overflow: hidden;
+}
+.yp-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  transform-origin: left;
+  background: var(--gold);
+}
+.yp-fill.muted {
+  background: var(--text-2);
+  opacity: 0.45;
+}
+.yp-val {
+  text-align: right;
+  color: var(--text-2);
+}
+.yp-val.gold {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.vision-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.btn-sm {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+/* Metas */
+.goals {
+  display: grid;
+  gap: 10px;
+}
+.goal {
+  --area: var(--gold);
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-left: 3px solid var(--area);
+}
+.goal.is-done {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--area) 10%, transparent), var(--surface) 60%);
+}
+.goal-pct {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--area);
+  font-variant-numeric: tabular-nums;
+}
+.goal-body {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.goal-area {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--area);
+}
+.goal-title {
+  font-size: 21px;
+}
+.goal-why {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 15px;
+  color: var(--text-2);
+}
+.goal-detail {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.goal-actions {
+  display: grid;
+  gap: 6px;
+}
+.goal-actions .icon-btn {
+  width: 34px;
+  height: 34px;
+}
+.icon-btn.is-on {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #16130a;
+}
+
+/* Afirmaciones */
+.affirmations {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.affirmation {
+  position: relative;
+  padding: 16px 16px 16px 42px;
+}
+.aff-quote {
+  position: absolute;
+  left: 16px;
+  top: 19px;
+  color: var(--gold);
+  opacity: 0.6;
+}
+.aff-text {
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  font-family: var(--font-serif);
+  font-size: 21px;
+  line-height: 1.35;
+  color: var(--text);
+}
+.aff-edit {
+  display: grid;
+  gap: 10px;
+}
+.aff-edit textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gold);
+  background: var(--surface-2);
+  font-family: var(--font-serif);
+  font-size: 19px;
+  outline: none;
+  resize: vertical;
+}
+.aff-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.aff-add {
+  display: flex;
+  gap: 8px;
+}
+.aff-add .icon-btn {
+  flex: none;
+  width: 46px;
+  height: 46px;
+}
+
+.select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+}
