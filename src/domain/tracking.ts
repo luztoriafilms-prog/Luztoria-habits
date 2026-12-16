@@ -1,4 +1,5 @@
 import type { CheckItem, Exercise, Habit, HabitLog, ISODate, LogLevel, SleepPlan, StudySession, Tracking } from '../db/types';
+import { itemsOn } from './gaps';
 import { formatInt, formatNumber } from './format';
 
 /* ---------- Rutina de entreno ---------- */
@@ -180,8 +181,8 @@ export function parseItems(text: string): CheckItem[] {
 }
 /** Lo marcado que sigue en la lista. Un día completo sin detalle vale todo. */
 export function checkedOf(h: Habit, log?: HabitLog): string[] {
-  const ids = (h.items ?? []).map((i) => i.id);
   if (!log) return [];
+  const ids = itemsOn(h, log.date).map((i) => i.id);
   if (!log.checked) return log.level === 'full' ? ids : [];
   return ids.filter((id) => log.checked!.includes(id));
 }
@@ -235,6 +236,15 @@ export interface NightView {
   left: number;
   /** Parte de la noche planeada que se fue sin dormir, de 0 a 1 */
   lost: number;
+}
+
+/**
+ * ¿La hora de «Me acuesto» es de la noche que termina en `date`? Cada noche va
+ * de mediodía a mediodía y se anota en el día en que te levantás.
+ */
+export function bedtimeFor(date: ISODate, start: number | null): string | null {
+  const noon = new Date(`${date}T12:00:00`).getTime();
+  return start && start > noon - 86_400_000 && start < noon ? clockOf(new Date(start)) : null;
 }
 
 /** Cómo va la noche según el reloj. Null de día: desde la hora de levantarse hasta una hora antes de dormir. */

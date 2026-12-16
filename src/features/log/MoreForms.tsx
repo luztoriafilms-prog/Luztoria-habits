@@ -1,12 +1,15 @@
-import { Check } from 'lucide-react';
+import { Check, PackageX } from 'lucide-react';
 import { useState } from 'react';
-import { saveLog, setChecked } from '../../db/actions';
+import { saveLog, setChecked, setOutOfStock } from '../../db/actions';
 import type { LogLevel } from '../../db/types';
-import { checkedOf, formatHours, formatTime, sleepLevel, sleepMinutes } from '../../domain/tracking';
+import { addDays, WEEKDAY_NAME, weekday } from '../../domain/dates';
+import { isOut, itemsOn } from '../../domain/gaps';
+import { bedtimeFor, checkedOf, formatHours, formatTime, sleepLevel, sleepMinutes } from '../../domain/tracking';
 import { Segmented } from '../../components/ui/Segmented';
 import { HAPTIC, vibrate } from '../../hooks/haptics';
 import { useSetting } from '../../hooks/useSettings';
 import { Footer, type FormProps } from './LogFooter';
+import { Tonight } from './Tonight';
 
 const LEVELS: { value: LogLevel; label: string }[] = [
   { value: 'full', label: 'Completo' },
@@ -44,6 +47,7 @@ export function ChecklistForm(props: FormProps) {
   const { habit, date, log, onClose } = props;
   const checked = checkedOf(habit, log);
   const items = habit.items ?? [];
+  const there = itemsOn(habit, date).length;
   return (
     <form
       className="log-form"
@@ -55,12 +59,14 @@ export function ChecklistForm(props: FormProps) {
       <ul className="check-list">
         {items.map((i) => {
           const on = checked.includes(i.id);
+          const out = isOut(i, date);
           return (
-            <li key={i.id}>
+            <li key={i.id} className={out ? 'is-out' : ''}>
               <button
                 type="button"
                 role="checkbox"
                 aria-checked={on}
+                disabled={out}
                 onClick={() => {
                   void setChecked(habit, date, on ? checked.filter((x) => x !== i.id) : [...checked, i.id]);
                   vibrate(on ? HAPTIC.undo : HAPTIC.minimum);
@@ -69,16 +75,30 @@ export function ChecklistForm(props: FormProps) {
                 <span className="check-box">{on && <Check size={15} strokeWidth={2.8} />}</span>
                 <span>
                   {i.name}
-                  {i.hint && <small>{i.hint}</small>}
+                  {out ? <small>No tengo · no cuenta en contra</small> : i.hint && <small>{i.hint}</small>}
                 </span>
-                {i.time && <b>{formatTime(i.time)}</b>}
+                {i.time && !out && <b>{formatTime(i.time)}</b>}
+              </button>
+              <button
+                type="button"
+                className="out-btn"
+                aria-pressed={out}
+                aria-label={out ? `Ya tengo ${i.name}` : `No tengo ${i.name}`}
+                onClick={() => {
+                  void setOutOfStock(habit.id, i.id, date, !out);
+                  vibrate(HAPTIC.minimum);
+                }}
+              >
+                {!out && <PackageX size={14} aria-hidden />}
+                {out ? 'Ya tengo' : 'No tengo'}
               </button>
             </li>
           );
         })}
       </ul>
-      <p className={'log-verdict' + (checked.length === items.length ? ' is-full' : '')}>
-        {checked.length} de {items.length}
+      <p className={'log-verdict' + (there && checked.length === there ? ' is-full' : '')}>
+        {there ? `${checked.length} de ${there}` : 'No tenés ninguna: el día no cuenta'}
+        {there > 0 && there < items.length && ` · ${items.length - there} que no tenés`}
       </p>
       <Footer {...props} label="Listo" />
     </form>
@@ -90,13 +110,9 @@ export function SleepForm(props: FormProps) {
   const { habit, date, log, onClose } = props;
   const plan = habit.sleep!;
   const start = useSetting<number | null>('sleepStart', null);
-  // «Me voy a dormir» de anoche: solo si fue entre ayer a mediodía y hoy a mediodía.
-  const noon = new Date(`${date}T12:00:00`).getTime();
-  const tapped = start && start > noon - 86_400_000 && start < noon ? new Date(start) : null;
-  const tappedText = tapped ? `${String(tapped.getHours()).padStart(2, '0')}:${String(tapped.getMinutes()).padStart(2, '0')}` : '';
   const [bedEdit, setBed] = useState(log?.sleep?.bed ?? '');
-  const bed = bedEdit || tappedText;
-  const [wake, setWake] = useState(log?.sleep?.wake ?? '');
+  const bed = bedEdit || bedtimeFor(date, start) || '';
+  const [wake, setWake] = useState(log?.sleep?.wake ?? props.wake ?? '');
   const [note, setNote] = useState(log?.note ?? '');
   const [error, setError] = useState('');
 
@@ -112,6 +128,7 @@ export function SleepForm(props: FormProps) {
           : 'Tarde y pocas horas. Queda en rojo; esta noche es otra oportunidad.');
 
   return (
+    <>
     <form
       className="log-form"
       onSubmit={async (e) => {
@@ -124,6 +141,9 @@ export function SleepForm(props: FormProps) {
       }}
       noValidate
     >
+      <p className="log-tip">
+        Noche del {WEEKDAY_NAME[weekday(addDays(date, -1))]} al {WEEKDAY_NAME[weekday(date)]}. Cuenta para el {WEEKDAY_NAME[weekday(date)]}, el día en que te levantás.
+      </p>
       <div className="sleep-times">
         <label className="field">
           <span>Me acosté</span>
@@ -146,5 +166,7 @@ export function SleepForm(props: FormProps) {
       )}
       <Footer {...props} />
     </form>
+    <Tonight date={date} />
+    </>
   );
 }

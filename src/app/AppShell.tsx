@@ -36,9 +36,10 @@ const ALL: Item[] = [
   { to: '/ajustes', label: 'Ajustes', icon: Settings },
 ];
 
-/** En el celular caben 5; Journal y Focus también se abren desde Hoy. */
-const MOBILE: Item[] = [ALL[0], ALL[1], ALL[2], ALL[7], { to: '/mas', label: 'Más', icon: Ellipsis }];
-const MORE_PATHS = ['/mas', '/lectura', '/vision', '/journal', '/focus', '/revision', '/ajustes'];
+/** En el celular caben 5 con «Más», que lleva todo lo demás. Journal y Focus también se abren desde Hoy. */
+const BASE = ['/', '/lectura', '/progreso', '/finanzas'];
+const MOBILE: Item[] = [...BASE.map((to) => ALL.find((i) => i.to === to)!), { to: '/mas', label: 'Más', icon: Ellipsis }];
+export const MORE_ITEMS = ALL.filter((i) => !BASE.includes(i.to));
 
 export function AppShell() {
   const { pathname } = useLocation();
@@ -75,7 +76,7 @@ export function AppShell() {
       <nav className="bottom-nav" aria-label="Navegación principal">
         {MOBILE.map(({ to, label, icon: I }) => {
           const active =
-            to === '/mas' ? MORE_PATHS.includes(section) : to === '/' ? section === '/' : section === to;
+            to === '/mas' ? section === '/mas' || MORE_ITEMS.some((i) => i.to === section) : to === '/' ? section === '/' : section === to;
           return (
             <NavLink key={to} to={to} className={'bottom-link' + (active ? ' is-active' : '')}>
               {active && (
@@ -94,5 +95,3 @@ export function AppShell() {
     </div>
   );
 }
-
-export const MORE_ITEMS = ALL.filter((i) => ['/lectura', '/vision', '/journal', '/focus', '/revision', '/ajustes'].includes(i.to));

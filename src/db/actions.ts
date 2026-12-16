@@ -1,6 +1,8 @@
 import { db } from './schema';
 import type { Habit, HabitLog, ISODate, LogLevel, Setting } from './types';
-import { livedDay } from '../domain/dates';
+import { addDays, livedDay } from '../domain/dates';
+import { itemsOn, setGap } from '../domain/gaps';
+import { checkedOf } from '../domain/tracking';
 
 async function tombstone(table: string, key: string) {
   await db.tombstones.put({ id: `${table}|${key}`, table, key, deletedAt: Date.now() });
@@ -50,8 +52,31 @@ export async function removeLog(habitId: string, date: ISODate): Promise<void> {
 export async function setChecked(habit: Habit, date: ISODate, ids: string[]): Promise<void> {
   if (!ids.length) return removeLog(habit.id, date);
   const prev = await db.habitLogs.get([habit.id, date]);
-  const all = (habit.items ?? []).every((i) => ids.includes(i.id));
+  const all = itemsOn(habit, date).every((i) => ids.includes(i.id));
   await saveLog({ ...prev, habitId: habit.id, date, level: all ? 'full' : 'minimum', checked: ids });
+}
+
+/**
+ * «No tengo» en una cosa de la lista. Desde ayer o hoy, sigue faltando hasta
+ * que digás que ya hay; en un día más viejo corrige solo ese día.
+ */
+export async function setOutOfStock(habitId: string, itemId: string, date: ISODate, out: boolean): Promise<void> {
+  const onward = date >= addDays(livedDay(), -1);
+  await db.transaction('rw', [db.habits, db.habitLogs, db.tombstones], async () => {
+    const habit = await db.habits.get(habitId);
+    if (!habit) return;
+    const items = (habit.items ?? []).map((i) => {
+      if (i.id !== itemId) return i;
+      const { gaps, ...rest } = i;
+      const next = setGap(gaps ?? [], date, out, onward);
+      return next.length ? { ...rest, gaps: next } : rest;
+    });
+    const updated: Habit = { ...habit, items, updatedAt: Date.now() };
+    await db.habits.put(updated);
+    // Lo que ya estaba marcado se vuelve a calificar con lo que sí había.
+    const logs = await db.habitLogs.where('habitId').equals(habitId).toArray();
+    for (const l of logs) if (onward ? l.date >= date : l.date === date) await setChecked(updated, l.date, checkedOf(out ? updated : habit, l));
+  });
 }
 
 export type HabitDraft = Omit<Habit, 'id' | 'readingReady' | 'order' | 'archived' | 'createdAt' | 'updatedAt'>;

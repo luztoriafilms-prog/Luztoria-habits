@@ -1,5 +1,6 @@
 import type { Categoria, Habit, HabitLog, ISODate, LogLevel, Weekday } from '../db/types';
 import { addDays, dateRange, fromISODate, toISODate, weekday, weekStart } from './dates';
+import { missingOn } from './gaps';
 import { isScheduled } from './schedule';
 
 /* ------------------------------------------------------------------ */
@@ -45,9 +46,9 @@ function lastActiveDay(h: Habit, today: ISODate): ISODate {
   return h.archivedAt && h.archivedAt < today ? h.archivedAt : today;
 }
 
-/** ¿El hábito tocaba ese día y ya existía (y no estaba archivado)? */
+/** ¿El hábito tocaba ese día y ya existía (y no estaba archivado)? Si no había nada de la lista, no cuenta. */
 export function counts(h: Habit, date: ISODate, today: ISODate): boolean {
-  return date >= h.createdAt && date <= lastActiveDay(h, today) && isScheduled(h.frequency, date);
+  return date >= h.createdAt && date <= lastActiveDay(h, today) && isScheduled(h.frequency, date) && missingOn(h, date) !== 'all';
 }
 
 /**

@@ -38,6 +38,13 @@ export interface CheckItem {
   /** 'HH:MM' */
   time?: string;
   hint?: string;
+  /** Días en que no había: se gastó. Sin `to`, sigue faltando. */
+  gaps?: Gap[];
+}
+
+export interface Gap {
+  from: ISODate;
+  to?: ISODate;
 }
 
 /** Horas 'HH:MM' de la meta de sueño. */

@@ -1,10 +1,12 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Check, Link2, PenLine, Timer, X } from 'lucide-react';
+import { Check, CircleSlash, Link2, PackageX, PenLine, Timer, X } from 'lucide-react';
 import { useState } from 'react';
-import type { Habit, HabitLog, LogLevel } from '../../db/types';
+import type { Habit, HabitLog, ISODate, LogLevel } from '../../db/types';
 import { Icon } from '../../components/ui/Icon';
 import { Burst } from '../../components/motion/Burst';
 import { useLongPress } from '../../hooks/useLongPress';
+import { livedDay } from '../../domain/dates';
+import { isOut, itemsOn, missingOn } from '../../domain/gaps';
 import { paceOf } from '../../domain/reading';
 import {
   amountOf,
@@ -25,6 +27,7 @@ import '../log/log.css';
 interface Props {
   habit: Habit;
   log: HabitLog | undefined;
+  date: ISODate;
   /** Rutina que toca hoy (solo entrenos) */
   suggestion?: string;
   /** "2 de 5 esta semana" */
@@ -39,7 +42,7 @@ interface Props {
 
 const HOLD_MS = 500;
 
-export function HabitRow({ habit, log, suggestion, week, clockNow, onDetail, onCheck, onTap, onLongPress }: Props) {
+export function HabitRow({ habit, log, date, suggestion, week, clockNow, onDetail, onCheck, onTap, onLongPress }: Props) {
   const level = log?.level;
   const reduce = useReducedMotion();
   const [burstKey, setBurstKey] = useState(0);
@@ -57,13 +60,17 @@ export function HabitRow({ habit, log, suggestion, week, clockNow, onDetail, onC
   const done = level === 'full';
   const minimum = level === 'minimum';
   const failed = level === 'fail';
+  const noStock = missingOn(habit, date);
+  const there = itemsOn(habit, date).length;
   const kind = trackingOf(habit);
   const amount = log ? amountOf(habit, log) : null;
   const subtitle =
     week && !level
       ? week
       : kind === 'checklist'
-    ? `${checkedOf(habit, log).length} de ${habit.items?.length ?? 0}`
+    ? noStock === 'all'
+        ? 'No tenés · no cuenta en contra'
+        : `${checkedOf(habit, log).length} de ${there}` + (noStock ? ` · ${(habit.items?.length ?? 0) - there} que no tenés` : '')
     : kind === 'sleep'
       ? log?.sleep
         ? formatHours(sleepMinutes(log.sleep))
@@ -79,14 +86,14 @@ export function HabitRow({ habit, log, suggestion, week, clockNow, onDetail, onC
   return (
     <motion.li
       layout="position"
-      className={'habit-row' + (done ? ' is-done' : '') + (minimum ? ' is-minimum' : '') + (failed ? ' is-fail' : '')}
+      className={'habit-row' + (done ? ' is-done' : '') + (minimum ? ' is-minimum' : '') + (failed ? ' is-fail' : '') + (noStock === 'all' ? ' is-out' : '')}
       style={{ '--habit': habit.color } as React.CSSProperties}
     >
       <div
         role="checkbox"
         tabIndex={0}
         aria-checked={done ? 'true' : minimum ? 'mixed' : 'false'}
-        aria-label={`${habit.name}. ${done ? 'Completo' : minimum ? 'Versión mínima' : failed ? 'No alcanzó' : 'Pendiente'}. Enter para completar, M para versión mínima.`}
+        aria-label={`${habit.name}. ${done ? 'Completo' : minimum ? 'Versión mínima' : failed ? 'No alcanzó' : noStock === 'all' ? 'No tenés' : 'Pendiente'}. Enter para completar, M para versión mínima.`}
         className="habit-hit"
         {...handlers}
       >
@@ -113,6 +120,7 @@ export function HabitRow({ habit, log, suggestion, week, clockNow, onDetail, onC
         </span>
 
         <span className="habit-check" aria-hidden>
+          {noStock === 'all' && <CircleSlash size={18} />}
           <AnimatePresence initial={false}>
             {level && (
               <motion.span
@@ -130,7 +138,7 @@ export function HabitRow({ habit, log, suggestion, week, clockNow, onDetail, onC
           {burstKey > 0 && <Burst key={burstKey} />}
         </span>
       </div>
-      {kind === 'checklist' && <CheckStrip habit={habit} log={log} clockNow={clockNow} onCheck={onCheck} />}
+      {kind === 'checklist' && <CheckStrip habit={habit} log={log} date={date} clockNow={clockNow} onCheck={onCheck} onOpen={onDetail} />}
       {isTracked(habit) && kind !== 'checklist' && <DetailStrip habit={habit} log={log} suggestion={suggestion} onOpen={onDetail} />}
     </motion.li>
   );
@@ -159,7 +167,7 @@ function DetailStrip({ habit, log, suggestion, onOpen }: StripProps) {
     text = p ? [withUnit(p.pages, 'páginas'), p.minutes && `${p.minutes} min`, 'sumar'].filter(Boolean).join(' · ') : (suggestion ?? 'Anotar qué leíste');
   } else if (kind === 'sleep') {
     text = log?.sleep
-      ? `${formatTime(log.sleep.bed)} a ${formatTime(log.sleep.wake)} · cambiar`
+      ? `${log.date === livedDay() ? 'Anoche: ' : ''}${formatTime(log.sleep.bed)} a ${formatTime(log.sleep.wake)} · cambiar`
       : '¿A qué hora te acostaste y te levantaste?';
   } else if (kind === 'workout') {
     const w = log?.workout;
@@ -188,11 +196,18 @@ function DetailStrip({ habit, log, suggestion, onOpen }: StripProps) {
 }
 
 /** Lista del día con su hora: cada cosa se marca con un toque. Lo atrasado sale resaltado. */
-function CheckStrip({ habit, log, clockNow, onCheck }: { habit: Habit; log?: HabitLog; clockNow: string; onCheck: (ids: string[]) => void }) {
+function CheckStrip({ habit, log, date, clockNow, onCheck, onOpen }: { habit: Habit; log?: HabitLog; date: ISODate; clockNow: string; onCheck: (ids: string[]) => void; onOpen: () => void }) {
   const checked = checkedOf(habit, log);
   return (
     <div className="check-strip" role="group" aria-label={habit.name}>
       {(habit.items ?? []).map((i) => {
+        if (isOut(i, date))
+          return (
+            <button type="button" key={i.id} className="is-out" aria-label={`${i.name}: no tengo. Abrir para cambiarlo`} onClick={onOpen}>
+              {i.name}
+              <small>no tengo</small>
+            </button>
+          );
         const on = checked.includes(i.id);
         const late = !on && !!i.time && i.time <= clockNow;
         return (
@@ -211,6 +226,9 @@ function CheckStrip({ habit, log, clockNow, onCheck }: { habit: Habit; log?: Hab
           </button>
         );
       })}
+      <button type="button" className="strip-more" onClick={onOpen}>
+        <PackageX size={14} aria-hidden /> {missingOn(habit, date) === 'all' ? 'Ya tengo' : '¿No tenés alguna?'}
+      </button>
     </div>
   );
 }

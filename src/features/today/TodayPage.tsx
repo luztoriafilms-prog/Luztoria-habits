@@ -7,6 +7,7 @@ import { db } from '../../db/schema';
 import { removeLog, setChecked, toggleLog } from '../../db/actions';
 import type { Habit, LogLevel } from '../../db/types';
 import { addDays, DAY_CLOSES, formatLongDate, greeting, livedDay, today, weekStart } from '../../domain/dates';
+import { itemsOn, missingOn } from '../../domain/gaps';
 import { dayProgress, habitsForDay } from '../../domain/schedule';
 import { ProgressRing } from '../../components/charts/ProgressRing';
 import { CountUp } from '../../components/motion/CountUp';
@@ -44,6 +45,7 @@ export function TodayPage() {
   const logs = weekLogs?.filter((l) => l.date === date);
 
   const [openId, setOpenId] = useState<string | null>(null);
+  const [wake, setWake] = useState<string>();
   const workoutIds = (habits ?? []).filter((h) => isWorkout(h) || trackingOf(h) === 'reading').map((h) => h.id);
   const workoutLogs = useLiveQuery(
     () => db.habitLogs.where('habitId').anyOf(workoutIds).toArray(),
@@ -62,7 +64,8 @@ export function TodayPage() {
   const daily = visible.filter((h) => h.frequency.kind !== 'weekly');
   const weekly = visible.filter((h) => h.frequency.kind === 'weekly');
   // Los semanales cuentan hoy solo si ya los hiciste o si ya no queda margen esta semana.
-  const todays = [...daily, ...weekly.filter((h) => idx.has(`${h.id}|${date}`) || weeklyDue(h, idx, date))];
+  // Una lista de la que no hay nada se ve, pero no cuenta.
+  const todays = [...daily, ...weekly.filter((h) => idx.has(`${h.id}|${date}`) || weeklyDue(h, idx, date))].filter((h) => missingOn(h, date) !== 'all');
   // Pasada la medianoche son las «24:30» del mismo día; en ayer, todo quedó atrasado.
   const clockNow = yesterday ? '99:99' : `${String(now.getHours() + (late ? 24 : 0)).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   const byHabit = new Map(logs.map((l) => [l.habitId, l]));
@@ -79,7 +82,11 @@ export function TodayPage() {
       return null;
     }
     if (kind === 'checklist') {
-      const all = (h.items ?? []).map((i) => i.id);
+      const all = itemsOn(h, date).map((i) => i.id);
+      if (!all.length) {
+        setOpenId(h.id);
+        return null;
+      }
       const undo = checkedOf(h, log).length === all.length;
       await (undo ? removeLog(h.id, date) : setChecked(h, date, all));
       vibrate(undo ? HAPTIC.undo : HAPTIC.complete);
@@ -103,6 +110,7 @@ export function TodayPage() {
       key={h.id}
       habit={h}
       log={byHabit.get(h.id)}
+      date={date}
       clockNow={clockNow}
       week={h.frequency.kind === 'weekly' ? weekText(doneInWeek(h, idx, date), h.frequency.times) : undefined}
       suggestion={isWorkout(h) ? nextRoutine((workoutLogs ?? []).filter((l) => l.habitId === h.id), date) : trackingOf(h) === 'reading' && workoutLogs && books ? nextReading(books, workoutLogs.filter((l) => l.habitId === h.id)) : undefined}
@@ -154,7 +162,15 @@ export function TodayPage() {
 
       <VisionStrip date={current} />
       <Nudges date={current} />
-      <BedtimeNudge now={now} habits={habits} />
+      <BedtimeNudge
+        now={now}
+        habits={habits}
+        onWake={(h, time) => {
+          setYesterday(false);
+          setWake(time);
+          setOpenId(h.id);
+        }}
+      />
 
       <section className="today-ring" aria-label={`Avance de ${yesterday ? 'ayer' : 'hoy'}`}>
         <ProgressRing
@@ -218,7 +234,16 @@ export function TodayPage() {
       )}
 
       {openHabit && (
-        <LogSheet key={openHabit.id + date} habit={openHabit} date={date} onClose={() => setOpenId(null)} />
+        <LogSheet
+          key={openHabit.id + date}
+          habit={openHabit}
+          date={date}
+          wake={wake}
+          onClose={() => {
+            setOpenId(null);
+            setWake(undefined);
+          }}
+        />
       )}
 
       <section className="quick" aria-label="Accesos rápidos">

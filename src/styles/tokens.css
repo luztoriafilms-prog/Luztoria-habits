@@ -17,6 +17,8 @@
   /* Semáforo: completo, lo mínimo, no se hizo */
   --ok: #63b070;
   --mid: #e0b93a;
+  /* No había: ni bien ni mal */
+  --out: #6f9cc9;
   --bad: #b9514a;
   --danger: #c0574f;
 

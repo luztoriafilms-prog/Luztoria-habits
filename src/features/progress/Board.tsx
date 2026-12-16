@@ -1,8 +1,9 @@
-import { ArrowDownRight, ArrowUpRight, Check, Minus, X } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Check, CircleSlash, Minus, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { Habit, ISODate } from '../../db/types';
 import { dateRange, formatLongDate, toISODate, weekday } from '../../domain/dates';
 import { formatInt, formatPercent } from '../../domain/format';
+import { missingOn } from '../../domain/gaps';
 import { combinedRate, dayStatus, habitRate, previousSlice, type LogIndex, type Period } from '../../domain/stats';
 import { Icon } from '../../components/ui/Icon';
 import './board.css';
@@ -112,11 +113,13 @@ export function Board({ habits, idx, period, today }: Props) {
                   })
                 : days.map((d) => {
                     const st = dayStatus(idx, h, d, today);
+                    const gap = d <= today && d >= h.createdAt && !h.archived ? missingOn(h, d) : null;
+                    const none = gap === 'all' ? 'out' : d === today ? 'today' : 'none';
                     return (
                       <span
                         key={d}
-                        className={'cell st-' + (st ?? (d === today ? 'today' : 'none'))}
-                        title={`${formatLongDate(d)}: ${st ? NAMES[st] : d === today ? 'pendiente' : 'no tocaba'}`}
+                        className={'cell st-' + (st ?? none) + (gap === 'some' ? ' has-gap' : '')}
+                        title={`${formatLongDate(d)}: ${st ? NAMES[st] : gap === 'all' ? 'no tenía' : d === today ? 'pendiente' : 'no tocaba'}${gap === 'some' ? ', faltaba alguna' : ''}`}
                       >
                         {period.kind === 'semana' ? (
                           st === 'full' ? (
@@ -125,6 +128,8 @@ export function Board({ habits, idx, period, today }: Props) {
                             <Minus size={15} strokeWidth={3} aria-label="lo mínimo" />
                           ) : st === 'miss' ? (
                             <X size={15} strokeWidth={3} aria-label="no se hizo" />
+                          ) : gap === 'all' ? (
+                            <CircleSlash size={14} aria-label="no tenía" />
                           ) : (
                             'LKMJVSD'[weekday(d) - 1]
                           )
@@ -149,6 +154,11 @@ export function Board({ habits, idx, period, today }: Props) {
         {period.kind !== 'año' && (
           <span>
             <i className="st-none" /> No tocaba
+          </span>
+        )}
+        {period.kind !== 'año' && habits.some((h) => h.items?.some((i) => i.gaps?.length)) && (
+          <span>
+            <i className="st-out" /> No tenía
           </span>
         )}
       </p>

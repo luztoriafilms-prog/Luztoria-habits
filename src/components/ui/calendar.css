@@ -129,3 +129,10 @@
 .cal-cell.lvl-miss b {
   color: #eba49d;
 }
+.cal-cell.lvl-out {
+  background: color-mix(in srgb, var(--out) 24%, transparent);
+  color: var(--text-2);
+}
+.cal-cell.lvl-out b {
+  color: #a9c8e6;
+}

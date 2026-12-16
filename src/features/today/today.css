@@ -411,3 +411,10 @@
 .night-sub {
   margin-top: -10px;
 }
+.habit-row.is-out .habit-check {
+  border: 1.5px dashed var(--out);
+  color: var(--out);
+}
+.habit-row.is-out .habit-sub {
+  color: var(--out);
+}

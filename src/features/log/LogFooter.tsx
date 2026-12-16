@@ -10,6 +10,8 @@ export interface LogProps {
   onClose: () => void;
   /** Lectura: abrir con este libro elegido */
   bookId?: string;
+  /** Sueño: hora de levantarse ya puesta, para confirmar */
+  wake?: string;
 }
 export type FormProps = LogProps & { log?: HabitLog; logs: HabitLog[] };
 

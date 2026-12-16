@@ -1,24 +1,47 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Moon } from 'lucide-react';
+import { Moon, Sunrise } from 'lucide-react';
 import { db } from '../../db/schema';
 import type { Habit } from '../../db/types';
 import { setSetting } from '../../db/actions';
 import { today } from '../../domain/dates';
-import { clockOf, formatHours, formatTime, nightView, trackingOf } from '../../domain/tracking';
+import { bedtimeFor, clockOf, formatHours, formatTime, nightView, trackingOf } from '../../domain/tracking';
 import { useSetting } from '../../hooks/useSettings';
 
 /**
  * De noche, en Hoy: hora de dormir, hora de levantarse y cuánto dormirías según
  * el reloj. Es solo una guía: lo que cuenta es lo que se anota en el hábito.
  */
-export function BedtimeNudge({ now, habits }: { now: Date; habits: Habit[] }) {
+export function BedtimeNudge({ now, habits, onWake }: { now: Date; habits: Habit[]; onWake: (habit: Habit, time: string) => void }) {
   const start = useSetting<number | null>('sleepStart', null);
   const habit = habits.find((h) => trackingOf(h) === 'sleep');
   // Si ya anotó que se levantó, la noche terminó.
-  const woke = useLiveQuery(() => (habit ? db.habitLogs.get([habit.id, today(now)]) : undefined), [habit?.id, today(now)]);
+  const woke = useLiveQuery(() => (habit ? db.habitLogs.get([habit.id, today(now)]).then((l) => l ?? null) : null), [habit?.id, today(now)]);
   const plan = habit?.sleep;
   if (!plan) return null;
   const v = nightView(plan, now, start);
+
+  // De mañana: se acostó, ya casi es hora (o pasó) y falta anotar que se levantó.
+  const slept = start ? (now.getTime() - start) / 60_000 : 0;
+  const bed = bedtimeFor(today(now), start);
+  if (bed && woke !== undefined && !woke?.sleep && now.getHours() < 15 && slept >= 180 && (!v || v.left <= 90))
+    return (
+      <section className="nudges" aria-label="Al levantarte">
+        <div className="card nudge">
+          <span className="nudge-icon">
+            <Sunrise size={18} />
+          </span>
+          <span className="nudge-text">
+            <strong>¿Ya te levantaste?</strong>
+            <span>
+              Te acostaste a las {formatTime(bed)}, hace {formatHours(slept)}.
+            </span>
+          </span>
+          <button className="btn btn-gold btn-sm" onClick={() => onWake(habit!, clockOf(now))}>
+            Me levanté
+          </button>
+        </div>
+      </section>
+    );
   if (!v || (now.getHours() < 12 && woke?.sleep)) return null;
 
   const title = v.inBed

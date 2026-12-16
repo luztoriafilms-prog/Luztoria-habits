@@ -507,3 +507,97 @@ input[type='time'] {
   font-size: 19px;
   font-weight: 600;
 }
+
+/* La noche que empieza hoy */
+.tonight {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--gold-line);
+  border-radius: 14px;
+}
+.tonight h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 20px;
+}
+.tonight h3 svg {
+  color: var(--gold);
+}
+.tonight p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.tonight-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tonight-row .field {
+  flex: 1 1 130px;
+  min-width: 0;
+  margin: 0;
+}
+
+/* No tengo */
+.tx-out {
+  color: var(--out);
+}
+.check-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.check-list button:first-child {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+.check-list .out-btn {
+  flex: none;
+  justify-content: center;
+  gap: 5px;
+  width: auto;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.check-list .is-out .out-btn {
+  border-color: var(--out);
+  color: var(--out);
+}
+.check-list .is-out button:first-child {
+  opacity: 1;
+  color: var(--muted);
+}
+.check-list .is-out small {
+  color: var(--out);
+}
+.check-list .is-out .check-box {
+  border: 1.5px dashed var(--out);
+}
+.check-strip .is-out {
+  border: 1px dashed var(--out);
+  color: var(--text-2);
+}
+.check-strip .is-out small {
+  color: var(--out);
+}
+.check-strip .strip-more {
+  border-color: transparent;
+  padding: 0 6px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.section-note.tx-out {
+  margin: 12px 2px 0;
+}

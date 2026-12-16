@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db } from '../../db/schema';
 import type { Exercise, Habit, HabitLog, ISODate } from '../../db/types';
 import { dateRange, formatLongDate, toISODate, weekday } from '../../domain/dates';
+import { isOut, missingOn } from '../../domain/gaps';
 import { dayStatus, indexLogs, periodOf, shiftPeriod, type PeriodKind } from '../../domain/stats';
 import {
   amountOf,
@@ -120,7 +121,9 @@ function Content({ habit, logs }: { habit: Habit; logs: HabitLog[] }) {
     const idx = indexLogs(logs);
     // Días que tocaban y no se hicieron, en rojo.
     if (habit.createdAt <= today)
-      for (const d of dateRange(habit.createdAt, today)) if (dayStatus(idx, habit, d, today) === 'miss') m.set(d, { text: '✕', level: 'miss' });
+      for (const d of dateRange(habit.createdAt, today))
+        if (missingOn(habit, d) === 'all') m.set(d, { text: '–', level: 'out' });
+        else if (dayStatus(idx, habit, d, today) === 'miss') m.set(d, { text: '✕', level: 'miss' });
     for (const l of logs) {
       const n = tracked ? amountOf(habit, l) : null;
       m.set(l.date, { text: n === null ? (l.level === 'fail' ? '✕' : '✓') : formatQty(n), level: l.level === 'fail' ? 'miss' : l.level });
@@ -237,6 +240,7 @@ function Content({ habit, logs }: { habit: Habit; logs: HabitLog[] }) {
         <div className="card">
           <MonthCalendar max={today} cells={cells} onSelect={setOpen} />
         </div>
+        {[...cells.values()].some((c) => c.level === 'out') && <p className="section-note tx-out">En azul, los días que no tenías: no cuentan en contra.</p>}
       </section>
 
       <section>
@@ -274,6 +278,7 @@ function Content({ habit, logs }: { habit: Habit; logs: HabitLog[] }) {
 function LogDetail({ log, habit }: { log: HabitLog; habit: Habit }) {
   const w = log.workout;
   const reps = w ? totalReps(w.exercises) : 0;
+  const gone = (habit.items ?? []).filter((i) => isOut(i, log.date)).map((i) => i.name);
   const names = checkedOf(habit, log).map((id) => habit.items?.find((i) => i.id === id)?.name);
   return (
     <>
@@ -295,6 +300,7 @@ function LogDetail({ log, habit }: { log: HabitLog; habit: Habit }) {
         </small>
       )}
       {names.length > 0 && <small>{names.join(', ')}</small>}
+      {gone.length > 0 && <small className="tx-out">No tenía: {gone.join(', ')}</small>}
       {w && (
         <small>
           {routineLabel(w.routine)}

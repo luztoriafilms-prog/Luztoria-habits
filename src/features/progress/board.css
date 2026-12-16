@@ -187,3 +187,10 @@
   color: inherit;
   text-decoration: none;
 }
+.st-out {
+  --c: var(--out);
+}
+/* Faltaba alguna de la lista: una franja azul bajo el color del día */
+.cell.has-gap {
+  box-shadow: inset 0 -4px 0 var(--out);
+}
