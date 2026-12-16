@@ -87,11 +87,11 @@ describe('tasas', () => {
   });
   it('no cuenta días antes de crear el hábito', () => {
     const r = habitRate(H({ createdAt: '2026-12-03' }), indexLogs([]), '2026-12-01', '2026-12-05', '2026-12-06');
-    expect(r.scheduled).toBe(3);
+    expect(r.scheduled).toBe(2); // el 3, día en que empieza, no cuenta en contra
   });
   it('no cuenta días después de archivar', () => {
     const h = H({ archived: 1, archivedAt: '2026-12-03' });
-    expect(habitRate(h, indexLogs([]), '2026-12-01', '2026-12-10', '2026-12-11').scheduled).toBe(3);
+    expect(habitRate(h, indexLogs([]), '2026-12-01', '2026-12-10', '2026-12-11').scheduled).toBe(2);
   });
   it('por categoría', () => {
     const hs = [H({ id: 'a', category: 'cuerpo' }), H({ id: 'b', category: 'mente' })];

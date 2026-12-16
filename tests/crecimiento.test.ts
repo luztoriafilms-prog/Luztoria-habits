@@ -101,6 +101,16 @@ describe('hábitos nuevos', () => {
     expect(b.version).toBe(2);
     expect(isBackupFile(b) && isBackupFile({ ...b, version: 1 })).toBe(true);
   });
+  it('corrige los que empezaban un día después, sin perder lo editado', async () => {
+    await addPack();
+    await db.habits.update('pablo-estudio', { createdAt: '2026-12-16', minimum: 'mío', updatedAt: 5 });
+    await addPack();
+    expect(await db.habits.get('pablo-estudio')).toMatchObject({ createdAt: '2026-12-15', minimum: 'mío', updatedAt: 5 });
+  });
+  it('el día en que empieza no cuenta en contra', () => {
+    const h: Habit = { ...base, frequency: { kind: 'daily' }, createdAt: '2026-12-15' };
+    expect(habitRate(h, indexLogs([]), '2026-12-14', '2026-12-20', '2026-12-17')).toMatchObject({ scheduled: 1, done: 0 });
+  });
   it('no repite la luz roja que Pablo ya creó, aunque llegue después', async () => {
     await addPack();
     await db.habits.add({ ...base, id: 'suyo', name: 'Luz roja en pelo' });

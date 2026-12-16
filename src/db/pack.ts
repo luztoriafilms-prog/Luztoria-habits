@@ -3,7 +3,9 @@ import type { Habit } from './types';
 import { parseItems } from '../domain/tracking';
 
 /** Primer día de estos hábitos. Fijo para que los dos dispositivos creen exactamente lo mismo. */
-const START = '2026-12-16';
+const START = '2026-12-15';
+/** La primera versión los hacía empezar un día después y no salían en Hoy. */
+const OLD_START = '2026-12-16';
 
 type Extra = Pick<Habit, 'id' | 'name' | 'icon' | 'color' | 'identity' | 'frequency' | 'minimum' | 'category' | 'order'> & Partial<Habit>;
 
@@ -121,7 +123,10 @@ const ownHairLight = (h: Habit) => !h.id.startsWith('pablo-') && /luz roja/i.tes
 export async function addPack(): Promise<void> {
   await db.transaction('rw', [db.habits, db.habitLogs, db.tombstones], async () => {
     for (const h of PACK) {
-      if ((await db.habits.get(h.id)) || (await db.tombstones.get(`habits|${h.id}`))) continue;
+      const cur = await db.habits.get(h.id);
+      // Sin tocar updatedAt: cada dispositivo lo corrige solo y no pisa ediciones del otro.
+      if (cur?.createdAt === OLD_START) await db.habits.update(h.id, { createdAt: START });
+      if (cur || (await db.tombstones.get(`habits|${h.id}`))) continue;
       await db.habits.add({ ...h, archived: 0, createdAt: START, updatedAt: 0 });
     }
     const mine = await db.habits.get('pablo-luz-pelo');

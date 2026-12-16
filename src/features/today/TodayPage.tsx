@@ -47,7 +47,10 @@ export function TodayPage() {
   if (!habits || !logs || !weekLogs) return <div className="page" />;
 
   const idx = indexLogs(weekLogs);
-  const visible = habitsForDay(habits, date);
+  // Lo que ya anotaste hoy sale siempre, aunque hoy no tocara.
+  const logged = new Set(logs.map((l) => l.habitId));
+  const scheduled = new Set(habitsForDay(habits, date));
+  const visible = habits.filter((h) => scheduled.has(h) || (!h.archived && logged.has(h.id))).sort((a, b) => a.order - b.order);
   const daily = visible.filter((h) => h.frequency.kind !== 'weekly');
   const weekly = visible.filter((h) => h.frequency.kind === 'weekly');
   // Los semanales cuentan hoy solo si ya los hiciste o si ya no queda margen esta semana.

@@ -60,6 +60,8 @@ export function dayStatus(idx: LogIndex, h: Habit, date: ISODate, today: ISODate
   if (lvl === 'fail') return 'miss';
   if (lvl) return lvl;
   if (date === today || !weeklyDue(h, idx, date)) return null;
+  // El día en que empieza un hábito no cuenta en contra.
+  if (date === h.createdAt && h.frequency.kind !== 'weekly') return null;
   return 'miss';
 }
 

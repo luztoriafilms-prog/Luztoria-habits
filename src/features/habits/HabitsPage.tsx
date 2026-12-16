@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArchiveRestore, ChevronDown, ChevronUp, PenLine, Plus } from 'lucide-react';
+import { ArchiveRestore, Check, ChevronDown, ChevronUp, PenLine, Plus } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -19,6 +19,8 @@ export function HabitsPage() {
   const [showArchived, setShowArchived] = useState(false);
 
   const today = useToday();
+  const logs = useLiveQuery(() => db.habitLogs.where('date').equals(today).toArray(), [today]);
+  const logged = new Set(logs?.map((l) => l.habitId));
   const navigate = useNavigate();
   // La hoja para anotar vive en el historial de navegación: el editor también la abre.
   const logId = (useLocation().state as { log?: string } | null)?.log;
@@ -65,7 +67,7 @@ export function HabitsPage() {
               exit={{ opacity: 0, height: 0, marginTop: 0 }}
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             >
-              <HabitCard habit={h} onLog={() => navigate('/habitos', { replace: true, state: { log: h.id } })}>
+              <HabitCard habit={h} logged={logged.has(h.id)} onLog={() => navigate('/habitos', { replace: true, state: { log: h.id } })}>
                 <div className="reorder">
                   <button
                     className="icon-btn"
@@ -119,7 +121,7 @@ export function HabitsPage() {
   );
 }
 
-function HabitCard({ habit: h, onLog, children }: { habit: Habit; onLog?: () => void; children?: React.ReactNode }) {
+function HabitCard({ habit: h, logged, onLog, children }: { habit: Habit; logged?: boolean; onLog?: () => void; children?: React.ReactNode }) {
   return (
     <div className="habit-card card" style={{ '--habit': h.color } as React.CSSProperties}>
       <div className="habit-card-body">
@@ -142,8 +144,8 @@ function HabitCard({ habit: h, onLog, children }: { habit: Habit; onLog?: () => 
         </span>
       </Link>
         {onLog && (
-          <button type="button" className="btn btn-sm habit-card-log" onClick={onLog} aria-label={`Anotar ${h.name}`}>
-            <PenLine size={14} aria-hidden /> Anotar
+          <button type="button" className={'btn btn-sm habit-card-log' + (logged ? ' is-logged' : '')} onClick={onLog} aria-label={`${logged ? 'Anotado hoy' : 'Anotar'}: ${h.name}`}>
+            {logged ? <Check size={14} aria-hidden /> : <PenLine size={14} aria-hidden />} {logged ? 'Anotado hoy' : 'Anotar'}
           </button>
         )}
       </div>

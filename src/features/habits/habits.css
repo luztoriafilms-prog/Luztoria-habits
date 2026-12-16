@@ -385,3 +385,7 @@
 .item-row small {
   grid-column: 2;
 }
+.habit-card-log.is-logged {
+  border-color: var(--ok);
+  color: #a5dcae;
+}
