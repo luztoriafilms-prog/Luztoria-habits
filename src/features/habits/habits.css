@@ -389,3 +389,14 @@
   border-color: var(--ok);
   color: #a5dcae;
 }
+.delete-box {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border-color: color-mix(in srgb, var(--bad) 55%, transparent);
+}
+.delete-box p {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--text-2);
+}

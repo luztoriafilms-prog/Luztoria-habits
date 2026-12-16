@@ -96,6 +96,17 @@ export async function setArchived(id: string, archived: boolean): Promise<void> 
   await db.habits.put(next);
 }
 
+/** Borra el hábito y todo lo anotado, también en el otro dispositivo al sincronizar. No se puede deshacer. */
+export async function deleteHabit(id: string): Promise<void> {
+  await db.transaction('rw', [db.habits, db.habitLogs, db.tombstones], async () => {
+    const logs = await db.habitLogs.where('habitId').equals(id).toArray();
+    for (const l of logs) await tombstone('habitLogs', `${id}|${l.date}`);
+    await db.habitLogs.where('habitId').equals(id).delete();
+    await db.habits.delete(id);
+    await tombstone('habits', id);
+  });
+}
+
 export async function reorderHabits(ids: string[]): Promise<void> {
   const now = Date.now();
   await db.transaction('rw', db.habits, async () => {

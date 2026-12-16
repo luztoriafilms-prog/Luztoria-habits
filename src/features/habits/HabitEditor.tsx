@@ -1,9 +1,9 @@
 import { motion } from 'framer-motion';
-import { Archive, ArrowLeft, CalendarDays, PenLine } from 'lucide-react';
+import { Archive, ArrowLeft, CalendarDays, PenLine, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db } from '../../db/schema';
-import { createHabit, setArchived, updateHabit, type HabitDraft } from '../../db/actions';
+import { createHabit, deleteHabit, setArchived, updateHabit, type HabitDraft } from '../../db/actions';
 import type { Categoria, CheckItem, Frequency, Habit, SleepPlan, StudyArea, Tracking, Weekday } from '../../db/types';
 import { WEEKDAY_NAME, WEEKDAY_SHORT } from '../../domain/dates';
 import { HABIT_ICONS, Icon } from '../../components/ui/Icon';
@@ -22,6 +22,8 @@ const TRACKINGS: { id: Tracking; label: string }[] = [
   { id: 'checklist', label: 'Lista con hora' },
   { id: 'sleep', label: 'Sueño' },
 ];
+// Fuera del componente para que solo se desplace al aparecer, no en cada cambio.
+const showBox = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 const DAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 
 interface Form {
@@ -118,6 +120,8 @@ export function HabitEditor() {
   const [form, setForm] = useState<Form | null>(id ? null : EMPTY);
   const [archived, setIsArchived] = useState(false);
   const [error, setError] = useState('');
+  /** Qué se perdería al eliminar; null = todavía no lo pidió */
+  const [losing, setLosing] = useState<{ days: number; goals: number } | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -151,6 +155,16 @@ export function HabitEditor() {
     if (!id) return;
     await setArchived(id, !archived);
     navigate('/habitos');
+  };
+
+  const askDelete = async () => {
+    const days = await db.habitLogs.where('habitId').equals(id!).count();
+    const goals = await db.goals.filter((g) => g.measure.kind === 'habit' && g.measure.habitId === id).count();
+    setLosing({ days, goals });
+  };
+  const remove = async () => {
+    navigate('/habitos', { replace: true });
+    await deleteHabit(id!);
   };
 
   return (
@@ -440,10 +454,36 @@ export function HabitEditor() {
               <Archive size={16} aria-hidden /> {archived ? 'Restaurar' : 'Archivar'}
             </button>
           )}
+          {id && !losing && (
+            <button type="button" className="btn btn-ghost btn-danger" onClick={() => void askDelete()}>
+              <Trash2 size={16} aria-hidden /> Eliminar
+            </button>
+          )}
         </div>
-        {id && !archived && (
+        {losing && (
+          <div className="card delete-box" role="alert" ref={showBox}>
+            <strong>¿Eliminar este hábito?</strong>
+            <p>
+              {losing.days
+                ? `Se borra también lo que anotaste en ${losing.days === 1 ? '1 día' : `${losing.days} días`}, y deja de contar en tu progreso.`
+                : 'Todavía no anotaste nada en él.'}
+              {losing.goals > 0 && ' Tenés una meta en Visión que se mide con este hábito: su avance queda en cero.'}
+              {form.tracking === 'reading' && ' Tus libros se conservan, pero pierden su historial de lecturas.'} No se puede deshacer.
+              {losing.days > 0 && !archived && ' Si solo querés dejar de verlo, archivalo: así conservás el historial.'}
+            </p>
+            <div className="form-actions">
+              <button type="button" className="btn btn-danger-solid" onClick={() => void remove()}>
+                Sí, eliminar
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={() => setLosing(null)}>
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
+        {id && !archived && !losing && (
           <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-            Archivar lo saca de Hoy, pero conserva todo su historial.
+            Archivar lo saca de Hoy y conserva su historial. Eliminar lo borra todo.
           </p>
         )}
       </form>

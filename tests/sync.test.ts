@@ -2,8 +2,8 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db, TABLES } from '../src/db/schema';
 import { ensureSeeded } from '../src/db/seed';
-import { PACK } from '../src/db/pack';
-import { saveLog, toggleLog } from '../src/db/actions';
+import { addPack, PACK } from '../src/db/pack';
+import { deleteHabit, saveLog, toggleLog } from '../src/db/actions';
 import { buildBackup } from '../src/db/backup';
 import { deriveKey, fromB64, newSalt, open, seal, toB64 } from '../src/sync/crypto';
 import { cleanRepo, connect, disconnect, forgetCloud, isSyncPassphrase, makeLinkCode, readLinkCode, syncOnce, type SyncConfig } from '../src/sync/engine';
@@ -67,6 +67,29 @@ describe('cifrado', () => {
   it('base64 con archivos grandes', () => {
     const b = new Uint8Array(100_000).map((_, i) => i % 256);
     expect(fromB64(toB64(b))).toEqual(b);
+  });
+});
+
+describe('eliminar un hábito', () => {
+  it('se borra con su historial en los dos, y no vuelve', async () => {
+    const id = 'pablo-minoxidil';
+    await addPack();
+    await connect(form);
+    await saveLog({ habitId: id, date: '2026-12-15', level: 'full' });
+    await syncOnce(await cfg());
+    const otro = await snap();
+    await deleteHabit(id);
+    await addPack();
+    expect(await db.habits.get(id)).toBeUndefined();
+    await syncOnce(await cfg());
+
+    await load(otro);
+    expect(await db.habits.get(id)).toBeTruthy();
+    await syncOnce(await cfg());
+    expect(await db.habits.get(id)).toBeUndefined();
+    expect(await db.habitLogs.where('habitId').equals(id).count()).toBe(0);
+    await addPack();
+    expect(await db.habits.get(id)).toBeUndefined();
   });
 });
 
