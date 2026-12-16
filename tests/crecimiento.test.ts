@@ -7,7 +7,7 @@ import { isBackupFile } from '../src/domain/backup';
 import { addPack, PACK } from '../src/db/pack';
 import { setChecked } from '../src/db/actions';
 import { dayStatus, habitRate, indexLogs, periodOf, previousSlice, streakOf } from '../src/domain/stats';
-import { amountOf, parseItems, sleepLevel, sleepMinutes, studyBreakdown, totals } from '../src/domain/tracking';
+import { amountOf, nightView, parseItems, sleepLevel, sleepMinutes, studyBreakdown, totals } from '../src/domain/tracking';
 
 const base: Habit = {
   id: 'h', name: 'H', icon: 'smile', color: '', identity: '', frequency: { kind: 'weekly', times: 5 }, minimum: '', category: 'cuerpo',
@@ -61,6 +61,28 @@ describe('sueño', () => {
     expect(streakOf(h, idx, '2026-12-15').current).toBe(1);
     expect(amountOf(h, logs[1])).toBe(7.5);
     expect(totals(h, logs, '2026-12-14', '2026-12-15')).toMatchObject({ days: 1, measured: 2, average: 6 });
+  });
+});
+
+describe('tarjeta de la noche', () => {
+  const plan = { bed: '22:00', latest: '22:30', wake: '05:30', minHours: 7 };
+  const at = (d: number, h: number, m: number) => new Date(2026, 11, d, h, m);
+  it('calcula con el reloj, también pasada la medianoche', () => {
+    expect(nightView(plan, at(15, 21, 15), null)).toMatchObject({ toBed: 45, sleep: 495, lost: 0 });
+    expect(nightView(plan, at(16, 0, 30), null)).toMatchObject({ inBed: null, sleep: 300, left: 300 });
+    expect(nightView(plan, at(16, 1, 45), null)!.lost).toBe(0.5);
+  });
+  it('al acostarse, la proyección queda fija y lo que falta sigue bajando', () => {
+    const start = at(15, 22, 30).getTime();
+    expect(nightView(plan, at(16, 2, 0), start)).toMatchObject({ inBed: '22:30', sleep: 420, left: 210 });
+  });
+  it('reacciona al toque aunque el reloj de la pantalla vaya atrasado', () => {
+    expect(nightView(plan, at(15, 22, 30), at(15, 22, 30).getTime() + 45_000)?.inBed).toBe('22:30');
+  });
+  it('de día no sale, y lo de anoche no cuenta para hoy', () => {
+    expect(nightView(plan, at(16, 5, 30), null)).toBeNull();
+    expect(nightView(plan, at(16, 15, 0), null)).toBeNull();
+    expect(nightView(plan, at(16, 22, 0), at(16, 0, 45).getTime())?.inBed).toBeNull();
   });
 });
 

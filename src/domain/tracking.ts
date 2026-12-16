@@ -221,6 +221,44 @@ export function sleepLevel(plan: SleepPlan, s: { bed: string; wake: string }): L
   return onTime && enough ? 'full' : onTime || enough ? 'minimum' : 'fail';
 }
 
+export const clockOf = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+export interface NightView {
+  /** Hora en que tocó «Me acuesto» esta noche */
+  inBed: string | null;
+  /** Minutos que faltan para acostarse, y para el límite (negativo: ya pasó) */
+  toBed: number;
+  toLatest: number;
+  /** Lo que dormiría: desde que se acostó, o desde ahora */
+  sleep: number;
+  /** De ahora a la hora de levantarse */
+  left: number;
+  /** Parte de la noche planeada que se fue sin dormir, de 0 a 1 */
+  lost: number;
+}
+
+/** Cómo va la noche según el reloj. Null de día: desde la hora de levantarse hasta una hora antes de dormir. */
+export function nightView(plan: SleepPlan, now: Date, start: number | null): NightView | null {
+  // Minutos desde el mediodía, para que la madrugada siga a la noche.
+  const of = (t: string) => (mins(t) + 720) % 1440;
+  const n = of(clockOf(now));
+  if (n < of(plan.bed) - 60 || n >= of(plan.wake)) return null;
+  // El reloj de la pantalla va por minutos: un toque recién hecho puede quedar un poco adelante.
+  const ago = start === null ? null : now.getTime() - start;
+  const tonight = ago !== null && ago > -120_000 && ago <= n * 60_000;
+  const inBed = tonight ? clockOf(new Date(start!)) : null;
+  const from = inBed ? of(inBed) : n;
+  const night = of(plan.wake) - of(plan.bed);
+  return {
+    inBed,
+    toBed: of(plan.bed) - n,
+    toLatest: of(plan.latest) - n,
+    sleep: of(plan.wake) - from,
+    left: of(plan.wake) - Math.max(n, from),
+    lost: Math.min(1, Math.max(0, (from - of(plan.bed)) / night)),
+  };
+}
+
 /** Cuánto te demora cada rutina, en promedio. */
 export function routineTimes(logs: HabitLog[]): { id: string; times: number; avg: number | null }[] {
   return ROUTINES.map(({ id }) => {

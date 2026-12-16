@@ -345,3 +345,69 @@
   font-size: 13px;
   color: var(--text-2);
 }
+
+/* Hora de dormir */
+.night {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-color: var(--gold-line);
+}
+.night-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.night-head .nudge-text {
+  flex: 1;
+  min-width: 0;
+}
+.night-times {
+  display: flex;
+  justify-content: space-between;
+}
+.night-times > span {
+  display: grid;
+  gap: 2px;
+}
+.night-times > span:last-child {
+  text-align: right;
+}
+.night-times small,
+.night-sub {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.night-times b {
+  font-size: 18px;
+  font-weight: 600;
+}
+.night-bar {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+  margin-top: -6px;
+}
+.night-bar span {
+  border-radius: 4px;
+}
+.night-bar .is-lost {
+  background: var(--bad);
+  transition: width 0.6s;
+}
+.night-bar .is-left {
+  flex: 1;
+  background: var(--gold);
+}
+.night-now,
+.night-sub {
+  margin: 0;
+}
+.night-now b {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--gold);
+}
+.night-sub {
+  margin-top: -10px;
+}
