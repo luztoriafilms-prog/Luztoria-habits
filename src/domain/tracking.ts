@@ -1,4 +1,4 @@
-import type { CheckItem, Exercise, Habit, HabitLog, ISODate, LogLevel, SleepPlan, StudyArea, StudySession, Tracking } from '../db/types';
+import type { CheckItem, Exercise, Habit, HabitLog, ISODate, LogLevel, SleepPlan, StudySession, Tracking } from '../db/types';
 import { formatInt, formatNumber } from './format';
 
 /* ---------- Rutina de entreno ---------- */
@@ -154,19 +154,6 @@ export function studyBreakdown(logs: HabitLog[], from: ISODate, to: ISODate) {
     .sort(desc);
 }
 
-/** "DaVinci: Curso A, Curso B", un área por línea */
-export function parseStudy(text: string): StudyArea[] {
-  return text
-    .split('\n')
-    .map((line) => {
-      const [name, ...rest] = line.split(':');
-      const topics = rest.join(':').split(',').map((x) => x.trim()).filter(Boolean);
-      return { name: name.trim(), topics: [...new Set(topics)] };
-    })
-    .filter((a) => a.name);
-}
-export const studyText = (areas: StudyArea[] = []) => areas.map((a) => `${a.name}: ${a.topics.join(', ')}`).join('\n');
-
 /* ---------- Listas con hora ---------- */
 
 const slug = (s: string) =>
@@ -189,9 +176,6 @@ export function parseItems(text: string): CheckItem[] {
       return item;
     });
 }
-export const itemsText = (items: CheckItem[] = []) =>
-  items.map((i) => `${i.time ? i.time + ' ' : ''}${i.name}${i.hint ? ` (${i.hint})` : ''}`).join('\n');
-
 /** Lo marcado que sigue en la lista. Un día completo sin detalle vale todo. */
 export function checkedOf(h: Habit, log?: HabitLog): string[] {
   const ids = (h.items ?? []).map((i) => i.id);

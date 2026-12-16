@@ -1,15 +1,15 @@
 import { motion } from 'framer-motion';
-import { Archive, ArrowLeft, CalendarDays } from 'lucide-react';
+import { Archive, ArrowLeft, CalendarDays, PenLine } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db } from '../../db/schema';
 import { createHabit, setArchived, updateHabit, type HabitDraft } from '../../db/actions';
-import type { Categoria, Frequency, Habit, SleepPlan, Tracking, Weekday } from '../../db/types';
+import type { Categoria, CheckItem, Frequency, Habit, SleepPlan, StudyArea, Tracking, Weekday } from '../../db/types';
 import { WEEKDAY_NAME, WEEKDAY_SHORT } from '../../domain/dates';
 import { HABIT_ICONS, Icon } from '../../components/ui/Icon';
-import { itemsText, parseItems, parseStudy, studyText, trackingOf } from '../../domain/tracking';
+import { trackingOf } from '../../domain/tracking';
 import { CATEGORIES, HABIT_COLORS, UNIT_SUGGESTIONS } from './constants';
-import '../journal/journal.css';
+import { ItemsEditor, StudyEditor } from './ListEditors';
 import './habits.css';
 
 const PREFIX = 'Soy alguien que ';
@@ -36,8 +36,8 @@ interface Form {
   after: string;
   category: Categoria;
   tracking: Tracking;
-  studyText: string;
-  itemsText: string;
+  study: StudyArea[];
+  items: CheckItem[];
   sleep: SleepPlan;
   weekly: boolean;
   times: number;
@@ -57,8 +57,8 @@ const EMPTY: Form = {
   after: '',
   category: 'mente',
   tracking: 'simple',
-  studyText: '',
-  itemsText: '',
+  study: [],
+  items: [],
   sleep: { bed: '22:00', latest: '22:30', wake: '05:30', minHours: 7 },
   weekly: false,
   times: 5,
@@ -79,13 +79,15 @@ function toForm(h: Habit): Form {
     after: (h.after ?? '').replace(/^Después de\s*/i, ''),
     category: h.category,
     tracking: trackingOf(h),
-    studyText: studyText(h.study),
-    itemsText: itemsText(h.items),
+    study: h.study ?? [],
+    items: h.items ?? [],
     sleep: h.sleep ?? EMPTY.sleep,
     weekly: h.frequency.kind === 'weekly',
     times: h.frequency.kind === 'weekly' ? h.frequency.times : EMPTY.times,
   };
 }
+
+const namedItems = (f: Form) => f.items.map((i) => ({ ...i, name: i.name.trim() })).filter((i) => i.name);
 
 function toDraft(f: Form): HabitDraft {
   const frequency: Frequency = f.weekly ? { kind: 'weekly', times: f.times } : f.daily ? { kind: 'daily' } : { kind: 'days', days: [...f.days].sort() };
@@ -101,8 +103,8 @@ function toDraft(f: Form): HabitDraft {
     tracking: f.tracking,
   };
   if (f.hasTarget && value > 0) draft.target = { value, unit: f.targetUnit.trim() || 'veces' };
-  if (f.tracking === 'study') draft.study = parseStudy(f.studyText);
-  if (f.tracking === 'checklist') draft.items = parseItems(f.itemsText);
+  if (f.tracking === 'study') draft.study = f.study;
+  if (f.tracking === 'checklist') draft.items = namedItems(f);
   if (f.tracking === 'sleep') draft.sleep = f.sleep;
   if (f.after.trim()) draft.after = 'Después de ' + f.after.trim();
   return draft;
@@ -133,8 +135,8 @@ export function HabitEditor() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim()) return setError('Ponele un nombre al hábito.');
-    if (form.tracking === 'study' && !parseStudy(form.studyText).length) return setError('Escribí al menos un área de estudio.');
-    if (form.tracking === 'checklist' && !parseItems(form.itemsText).length) return setError('Escribí al menos una cosa en la lista.');
+    if (form.tracking === 'study' && !form.study.length) return setError('Agregá al menos un área de estudio.');
+    if (form.tracking === 'checklist' && !namedItems(form).length) return setError('Agregá al menos una cosa en la lista.');
     if (!form.weekly && !form.daily && form.days.length === 0) return setError('Elegí al menos un día.');
     if (!form.minimum.trim()) return setError('Definí la versión mínima: lo que hacés en un mal día.');
     const draft = toDraft(form);
@@ -157,6 +159,11 @@ export function HabitEditor() {
       {id && (
         <Link to={`/registro/${id}`} className="back-link" style={{ float: 'right' }}>
           <CalendarDays size={16} aria-hidden /> Ver historial
+        </Link>
+      )}
+      {id && !archived && (
+        <Link to="/habitos" state={{ log: id }} className="btn btn-gold editor-log">
+          <PenLine size={16} aria-hidden /> Anotar lo de hoy
         </Link>
       )}
       <h1 className="page-title">{id ? 'Editar hábito' : 'Nuevo hábito'}</h1>
@@ -323,32 +330,8 @@ export function HabitEditor() {
               </button>
             ))}
           </div>
-          {form.tracking === 'study' && (
-            <>
-              <textarea
-                className="j-input editor-area"
-                rows={5}
-                value={form.studyText}
-                onChange={(e) => set('studyText', e.target.value)}
-                placeholder="DaVinci Resolve: Curso, YouTube, Práctica"
-                aria-label="Áreas y temas"
-              />
-              <small>Un área por línea, dos puntos, y los temas separados por coma.</small>
-            </>
-          )}
-          {form.tracking === 'checklist' && (
-            <>
-              <textarea
-                className="j-input editor-area"
-                rows={6}
-                value={form.itemsText}
-                onChange={(e) => set('itemsText', e.target.value)}
-                placeholder="07:00 Vitamina C (con el desayuno)"
-                aria-label="Lista"
-              />
-              <small>Una por línea: la hora en formato de 24 horas, el nombre y, si querés, una nota entre paréntesis.</small>
-            </>
-          )}
+          {form.tracking === 'study' && <StudyEditor areas={form.study} onChange={(v) => set('study', v)} />}
+          {form.tracking === 'checklist' && <ItemsEditor items={form.items} onChange={(v) => set('items', v)} />}
           {form.tracking === 'sleep' && (
             <div className="sleep-edit">
               {(

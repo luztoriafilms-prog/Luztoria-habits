@@ -34,7 +34,7 @@ export function StudyForm(props: FormProps) {
   };
 
   const addTopic = async () => {
-    const t = adding?.trim().replace(/,/g, ' ');
+    const t = adding?.trim();
     if (!t) return setAdding(null);
     const study = area
       ? areas.map((a) => (a.name === areaName && !a.topics.includes(t) ? { ...a, topics: [...a.topics, t] } : a))

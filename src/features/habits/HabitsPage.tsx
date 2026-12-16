@@ -1,14 +1,16 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArchiveRestore, ChevronDown, ChevronUp, Plus } from 'lucide-react';
+import { ArchiveRestore, ChevronDown, ChevronUp, PenLine, Plus } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { db } from '../../db/schema';
 import { reorderHabits, setArchived } from '../../db/actions';
 import type { Habit } from '../../db/types';
 import { describeFrequency } from '../../domain/schedule';
 import { formatInt } from '../../domain/format';
 import { Icon } from '../../components/ui/Icon';
+import { useToday } from '../../hooks/useToday';
+import { LogSheet } from '../log/LogSheet';
 import { CATEGORY_LABEL } from './constants';
 import './habits.css';
 
@@ -16,9 +18,15 @@ export function HabitsPage() {
   const habits = useLiveQuery(() => db.habits.orderBy('order').toArray(), []);
   const [showArchived, setShowArchived] = useState(false);
 
+  const today = useToday();
+  const navigate = useNavigate();
+  // La hoja para anotar vive en el historial de navegación: el editor también la abre.
+  const logId = (useLocation().state as { log?: string } | null)?.log;
+
   if (!habits) return <div className="page" />;
 
   const active = habits.filter((h) => !h.archived);
+  const logging = active.find((h) => h.id === logId);
   const archived = habits.filter((h) => h.archived);
 
   const move = (index: number, dir: -1 | 1) => {
@@ -57,7 +65,7 @@ export function HabitsPage() {
               exit={{ opacity: 0, height: 0, marginTop: 0 }}
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             >
-              <HabitCard habit={h}>
+              <HabitCard habit={h} onLog={() => navigate('/habitos', { replace: true, state: { log: h.id } })}>
                 <div className="reorder">
                   <button
                     className="icon-btn"
@@ -81,6 +89,10 @@ export function HabitsPage() {
           ))}
         </AnimatePresence>
       </ul>
+
+      {logging && (
+        <LogSheet key={logging.id} habit={logging} date={today} onClose={() => navigate('/habitos', { replace: true, state: null })} />
+      )}
 
       {archived.length > 0 && (
         <section>
@@ -107,9 +119,10 @@ export function HabitsPage() {
   );
 }
 
-function HabitCard({ habit: h, children }: { habit: Habit; children?: React.ReactNode }) {
+function HabitCard({ habit: h, onLog, children }: { habit: Habit; onLog?: () => void; children?: React.ReactNode }) {
   return (
     <div className="habit-card card" style={{ '--habit': h.color } as React.CSSProperties}>
+      <div className="habit-card-body">
       <Link to={`/habitos/${h.id}`} className="habit-card-main">
         <span className="habit-icon" aria-hidden>
           <Icon name={h.icon} size={20} />
@@ -128,6 +141,12 @@ function HabitCard({ habit: h, children }: { habit: Habit; children?: React.Reac
           </span>
         </span>
       </Link>
+        {onLog && (
+          <button type="button" className="btn btn-sm habit-card-log" onClick={onLog} aria-label={`Anotar ${h.name}`}>
+            <PenLine size={14} aria-hidden /> Anotar
+          </button>
+        )}
+      </div>
       {children}
     </div>
   );

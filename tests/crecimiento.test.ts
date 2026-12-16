@@ -7,7 +7,7 @@ import { isBackupFile } from '../src/domain/backup';
 import { addPack, PACK } from '../src/db/pack';
 import { setChecked } from '../src/db/actions';
 import { dayStatus, habitRate, indexLogs, periodOf, previousSlice, streakOf } from '../src/domain/stats';
-import { amountOf, itemsText, parseItems, parseStudy, sleepLevel, sleepMinutes, studyBreakdown, studyText, totals } from '../src/domain/tracking';
+import { amountOf, parseItems, sleepLevel, sleepMinutes, studyBreakdown, totals } from '../src/domain/tracking';
 
 const base: Habit = {
   id: 'h', name: 'H', icon: 'smile', color: '', identity: '', frequency: { kind: 'weekly', times: 5 }, minimum: '', category: 'cuerpo',
@@ -73,11 +73,7 @@ describe('estudio y listas', () => {
       { name: 'Trading', minutes: 10, topics: [{ name: 'YouTube', minutes: 10 }] },
     ]);
   });
-  it('lo que se edita en texto vuelve igual', () => {
-    for (const h of PACK) {
-      if (h.study) expect(parseStudy(studyText(h.study))).toEqual(h.study);
-      if (h.items) expect(parseItems(itemsText(h.items))).toEqual(h.items);
-    }
+  it('lee la lista con hora', () => {
     expect(parseItems('7:00 Zinc\n19:00 Zinc\n\nAgua').map((i) => [i.id, i.time])).toEqual([['zinc', '07:00'], ['zinc-1900', '19:00'], ['agua', undefined]]);
   });
 });

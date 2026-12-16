@@ -310,14 +310,78 @@
   gap: 10px;
 }
 
-.editor-area {
-  margin-top: 10px;
-  line-height: 1.55;
-  resize: vertical;
-}
 .sleep-edit {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-top: 10px;
+}
+
+.habit-card-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+}
+.habit-card-log {
+  justify-self: start;
+  margin-left: 58px;
+}
+.editor-log {
+  display: flex;
+  width: fit-content;
+  margin-bottom: 18px;
+  text-decoration: none;
+}
+.list-editor {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+.study-area {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+}
+.study-area-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.study-area-head button,
+.item-row button,
+.chip-edit button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+.chip-edit {
+  display: inline-flex;
+  align-items: center;
+  padding-right: 2px;
+  color: var(--text);
+}
+.add-row {
+  display: flex;
+  gap: 8px;
+}
+.add-row input {
+  flex: 1;
+  min-width: 0;
+}
+.add-row .btn {
+  flex: none;
+}
+.item-row {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 4px 8px;
+}
+.item-row small {
+  grid-column: 2;
 }
