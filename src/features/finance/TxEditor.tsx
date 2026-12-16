@@ -8,7 +8,7 @@ import type { Currency, TxType } from '../../db/types';
 import { formatMoney, formatNumber, parseMoney } from '../../domain/format';
 import { Segmented } from '../../components/ui/Segmented';
 import { Icon } from '../../components/ui/Icon';
-import { useToday } from '../../hooks/useToday';
+import { useCalendarDate } from '../../hooks/useToday';
 import '../habits/habits.css';
 import './finance.css';
 
@@ -16,7 +16,7 @@ export function TxEditor() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const today = useToday();
+  const today = useCalendarDate();
   const cats = useLiveQuery(() => db.financeCategories.orderBy('order').toArray(), []);
 
   const [loaded, setLoaded] = useState(!id);

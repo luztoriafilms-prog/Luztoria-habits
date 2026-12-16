@@ -22,6 +22,7 @@ import { Sheet } from '../../components/ui/Sheet';
 import { HAPTIC, vibrate } from '../../hooks/haptics';
 import { Footer, type FormProps, type LogProps } from './LogFooter';
 import { ChecklistForm, SimpleForm, SleepForm } from './MoreForms';
+import { ReadingForm } from './ReadingForm';
 import { StudyForm } from './StudyForm';
 import { clock, useWorkoutTimer } from './useWorkoutTimer';
 import '../habits/habits.css';
@@ -36,7 +37,7 @@ export function LogSheet(props: LogProps) {
     return { logs, log: logs.find((l) => l.date === date) };
   }, [habit.id, date]);
   if (!data) return null;
-  const Form = { simple: habit.target ? AmountForm : SimpleForm, workout: WorkoutForm, study: StudyForm, checklist: ChecklistForm, sleep: SleepForm }[
+  const Form = { simple: habit.target ? AmountForm : SimpleForm, workout: WorkoutForm, study: StudyForm, checklist: ChecklistForm, sleep: SleepForm, reading: ReadingForm }[
     trackingOf(habit)
   ];
   return (

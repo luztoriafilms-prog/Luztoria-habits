@@ -17,6 +17,14 @@ export function today(now: Date = new Date()): ISODate {
   return toISODate(now);
 }
 
+/** El día de la app cierra a esta hora: lo hecho a la 1 a. m. todavía es de la noche anterior. */
+export const DAY_CLOSES = 3;
+
+/** El día que se está viviendo. Para la plata se usa `today`, la fecha real. */
+export function livedDay(now: Date = new Date()): ISODate {
+  return now.getHours() < DAY_CLOSES ? addDays(toISODate(now), -1) : toISODate(now);
+}
+
 export function addDays(s: ISODate, n: number): ISODate {
   const d = fromISODate(s);
   d.setDate(d.getDate() + n);

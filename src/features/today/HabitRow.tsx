@@ -5,6 +5,7 @@ import type { Habit, HabitLog, LogLevel } from '../../db/types';
 import { Icon } from '../../components/ui/Icon';
 import { Burst } from '../../components/motion/Burst';
 import { useLongPress } from '../../hooks/useLongPress';
+import { paceOf } from '../../domain/reading';
 import {
   amountOf,
   checkedOf,
@@ -147,12 +148,15 @@ function DetailStrip({ habit, log, suggestion, onOpen }: StripProps) {
   const timer = useWorkoutTimer(habit.id);
   let text: string;
   const kind = trackingOf(habit);
-  if (timer.running) text = `${kind === 'study' ? 'Estudiando' : 'Entrenando'} · ${clock(timer.seconds)}`;
+  if (timer.running) text = `${kind === 'study' ? 'Estudiando' : kind === 'reading' ? 'Leyendo' : 'Entrenando'} · ${clock(timer.seconds)}`;
   else if (kind === 'study') {
     const s = log?.study;
     text = s?.length
       ? `${withUnit(amountOf(habit, log!)!, 'minutos')} · ${[...new Set(s.map((x) => x.topic))].join(', ')} · sumar`
       : 'Anotar qué estudiaste';
+  } else if (kind === 'reading') {
+    const p = log?.reading && paceOf(log.reading);
+    text = p ? [withUnit(p.pages, 'páginas'), p.minutes && `${p.minutes} min`, 'sumar'].filter(Boolean).join(' · ') : (suggestion ?? 'Anotar qué leíste');
   } else if (kind === 'sleep') {
     text = log?.sleep
       ? `${formatTime(log.sleep.bed)} a ${formatTime(log.sleep.wake)} · cambiar`

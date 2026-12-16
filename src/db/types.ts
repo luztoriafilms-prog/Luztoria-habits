@@ -9,7 +9,22 @@ export type Categoria = 'cuerpo' | 'mente' | 'espiritu' | 'trabajo' | 'relacione
 export type Frequency = { kind: 'daily' } | { kind: 'days'; days: Weekday[] } | { kind: 'weekly'; times: number };
 
 /** Qué se anota al marcar un hábito. */
-export type Tracking = 'simple' | 'workout' | 'study' | 'checklist' | 'sleep';
+export type Tracking = 'simple' | 'workout' | 'study' | 'checklist' | 'sleep' | 'reading';
+
+/** Un libro de la sección Lectura. */
+export interface Book {
+  id: string;
+  title: string;
+  author?: string;
+  pages: number;
+  /** Página por la que ya iba al agregarlo */
+  startPage?: number;
+  /** Foto de la portada, reducida, como data URL */
+  cover?: string;
+  createdAt: number;
+  finishedAt?: ISODate;
+  updatedAt: number;
+}
 
 export interface StudyArea {
   name: string;
@@ -57,6 +72,8 @@ export interface Habit extends Synced {
   study?: StudyArea[];
   items?: CheckItem[];
   sleep?: SleepPlan;
+  /** Ya se pasó una vez a «lectura»; si después se cambia el tipo, se respeta. */
+  readingReady?: true;
   category: Categoria;
   order: number;
   archived: 0 | 1;
@@ -66,6 +83,19 @@ export interface Habit extends Synced {
 
 /** 'fail': se anotó, pero no alcanzó (una noche corta). Cuenta como no hecho. */
 export type LogLevel = 'full' | 'minimum' | 'fail';
+
+export interface ReadingSession {
+  id: string;
+  bookId: string;
+  /** Copia del título, por si el libro se quita de la lista */
+  title: string;
+  /** Páginas, ambas incluidas */
+  from: number;
+  to: number;
+  minutes?: number;
+  /** Una idea para aplicar */
+  note?: string;
+}
 
 export interface StudySession {
   id: string;
@@ -101,6 +131,7 @@ export interface HabitLog extends Synced {
   note?: string;
   workout?: Workout;
   study?: StudySession[];
+  reading?: ReadingSession[];
   /** ids de CheckItem marcados */
   checked?: string[];
   /** Horas reales 'HH:MM' de la noche anterior a `date` */

@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import {
+  BookOpen,
   ChartNoAxesColumn,
   Compass,
   Ellipsis,
@@ -26,6 +27,7 @@ const ALL: Item[] = [
   { to: '/', label: 'Hoy', icon: Sun },
   { to: '/habitos', label: 'Hábitos', icon: ListChecks },
   { to: '/progreso', label: 'Progreso', icon: ChartNoAxesColumn },
+  { to: '/lectura', label: 'Lectura', icon: BookOpen },
   { to: '/vision', label: 'Visión', icon: Compass },
   { to: '/journal', label: 'Journal', icon: NotebookPen },
   { to: '/focus', label: 'Focus', icon: Timer },
@@ -35,8 +37,8 @@ const ALL: Item[] = [
 ];
 
 /** En el celular caben 5; Journal y Focus también se abren desde Hoy. */
-const MOBILE: Item[] = [ALL[0], ALL[1], ALL[2], ALL[6], { to: '/mas', label: 'Más', icon: Ellipsis }];
-const MORE_PATHS = ['/mas', '/vision', '/journal', '/focus', '/revision', '/ajustes'];
+const MOBILE: Item[] = [ALL[0], ALL[1], ALL[2], ALL[7], { to: '/mas', label: 'Más', icon: Ellipsis }];
+const MORE_PATHS = ['/mas', '/lectura', '/vision', '/journal', '/focus', '/revision', '/ajustes'];
 
 export function AppShell() {
   const { pathname } = useLocation();
@@ -93,4 +95,4 @@ export function AppShell() {
   );
 }
 
-export const MORE_ITEMS = ALL.filter((i) => ['/vision', '/journal', '/focus', '/revision', '/ajustes'].includes(i.to));
+export const MORE_ITEMS = ALL.filter((i) => ['/lectura', '/vision', '/journal', '/focus', '/revision', '/ajustes'].includes(i.to));

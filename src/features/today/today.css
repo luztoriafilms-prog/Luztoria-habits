@@ -332,3 +332,16 @@
   color: var(--gold);
   font-weight: 600;
 }
+
+.day-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 18px;
+}
+.day-pick p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}

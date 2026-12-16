@@ -1,13 +1,13 @@
 import { db } from './schema';
 import type { FinanceCategory, Habit, Setting } from './types';
-import { today } from '../domain/dates';
+import { livedDay } from '../domain/dates';
 
 /**
  * Hábitos de ejemplo mientras Pablo pasa su lista. Se editan o archivan
  * desde la pantalla Hábitos.
  */
 function seedHabits(now: number): Habit[] {
-  const createdAt = today();
+  const createdAt = livedDay();
   const base = { archived: 0 as const, createdAt, updatedAt: now };
   return [
     {

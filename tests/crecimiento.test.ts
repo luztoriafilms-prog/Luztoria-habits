@@ -96,9 +96,9 @@ describe('hábitos nuevos', () => {
     expect(await db.habits.count()).toBe(PACK.length);
     expect((await db.habits.get('pablo-estudio'))?.name).toBe('Mi estudio');
   });
-  it('la copia va como versión 2 y se siguen aceptando las viejas', async () => {
+  it('la copia va como versión 3 y se siguen aceptando las viejas', async () => {
     const b = await buildBackup();
-    expect(b.version).toBe(2);
+    expect(b.version).toBe(3);
     expect(isBackupFile(b) && isBackupFile({ ...b, version: 1 })).toBe(true);
   });
   it('corrige los que empezaban un día después, sin perder lo editado', async () => {

@@ -10,12 +10,14 @@ import { HABIT_ICONS, Icon } from '../../components/ui/Icon';
 import { trackingOf } from '../../domain/tracking';
 import { CATEGORIES, HABIT_COLORS, UNIT_SUGGESTIONS } from './constants';
 import { ItemsEditor, StudyEditor } from './ListEditors';
+import { BooksEditor } from '../reading/BookForm';
 import './habits.css';
 
 const PREFIX = 'Soy alguien que ';
 const TRACKINGS: { id: Tracking; label: string }[] = [
   { id: 'simple', label: 'Normal' },
   { id: 'study', label: 'Estudio' },
+  { id: 'reading', label: 'Lectura' },
   { id: 'workout', label: 'Entreno' },
   { id: 'checklist', label: 'Lista con hora' },
   { id: 'sleep', label: 'Sueño' },
@@ -332,6 +334,7 @@ export function HabitEditor() {
           </div>
           {form.tracking === 'study' && <StudyEditor areas={form.study} onChange={(v) => set('study', v)} />}
           {form.tracking === 'checklist' && <ItemsEditor items={form.items} onChange={(v) => set('items', v)} />}
+          {form.tracking === 'reading' && <BooksEditor />}
           {form.tracking === 'sleep' && (
             <div className="sleep-edit">
               {(

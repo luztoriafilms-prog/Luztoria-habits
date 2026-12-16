@@ -59,6 +59,7 @@ export function unitOf(h: Habit): string {
   const k = trackingOf(h);
   if (k === 'workout' || k === 'study') return 'minutos';
   if (k === 'sleep') return 'horas';
+  if (k === 'reading') return 'páginas';
   if (k === 'checklist') return 'marcadas';
   return h.target?.unit ?? 'veces';
 }
@@ -88,12 +89,13 @@ export function amountOf(h: Habit, log: HabitLog): number | null {
     case 'checklist':
       return checkedOf(h, log).length;
   }
+  if (log.reading) return log.reading.reduce((a, s) => a + s.to - s.from + 1, 0);
   return log.value ?? (log.level === 'full' && h.target ? h.target.value : null);
 }
 
 /** ¿Hay algo anotado que se perdería al desmarcar con un toque? */
 export function hasDetail(h: Habit, log: HabitLog): boolean {
-  return !!log.workout || !!log.study?.length || !!log.sleep || !!log.note || (log.value !== undefined && log.value !== h.target?.value);
+  return !!log.workout || !!log.study?.length || !!log.reading?.length || !!log.sleep || !!log.note || (log.value !== undefined && log.value !== h.target?.value);
 }
 
 /** Cantidad sugerida por el texto de la versión mínima: "Leer 1 página" → 1 */
@@ -205,6 +207,7 @@ export function sleepMinutes(s: { bed: string; wake: string }): number {
 export function formatHours(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = Math.round(minutes % 60);
+  if (!h) return `${m} min`;
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 

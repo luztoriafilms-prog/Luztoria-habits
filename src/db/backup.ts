@@ -26,7 +26,7 @@ async function readAll(): Promise<Record<string, Row[]>> {
 export async function buildBackup(): Promise<BackupFile> {
   const tables = await readAll();
   tables.settings = tables.settings.filter((s) => !LOCAL_ONLY_SETTINGS.includes(String(s.key)));
-  return { app: 'luztoria', version: 2, exportedAt: Date.now(), tables };
+  return { app: 'luztoria', version: 3, exportedAt: Date.now(), tables };
 }
 
 export function backupFilename(): string {

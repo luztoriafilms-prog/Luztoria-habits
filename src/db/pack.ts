@@ -1,5 +1,5 @@
 import { db } from './schema';
-import type { Habit } from './types';
+import type { Book, Habit } from './types';
 import { parseItems } from '../domain/tracking';
 
 /** Primer día de estos hábitos. Fijo para que los dos dispositivos creen exactamente lo mismo. */
@@ -115,13 +115,33 @@ export const PACK: Extra[] = [
 
 const ownHairLight = (h: Habit) => !h.id.startsWith('pablo-') && /luz roja/i.test(h.name) && !/cara|rostro/i.test(h.name);
 
+const FIRST_BOOK: Book = {
+  id: 'vivir-intencionalmente',
+  title: 'Vivir intencionalmente',
+  author: 'John C. Maxwell',
+  pages: 276,
+  createdAt: 0,
+  updatedAt: 0,
+};
+
+/** Pasa el hábito de leer a «libro, páginas y tiempo», una sola vez, y agrega el primer libro. */
+async function upgradeReading(): Promise<void> {
+  if (!(await db.books.get(FIRST_BOOK.id)) && !(await db.tombstones.get(`books|${FIRST_BOOK.id}`))) await db.books.add(FIRST_BOOK);
+  const active = (await db.habits.toArray()).filter((h) => !h.archived);
+  if (active.some((h) => h.readingReady || h.tracking === 'reading')) return;
+  const h = active.find((x) => x.id === 'ejemplo-leer') ?? active.find((x) => /^(leer|lectura)/i.test(x.name));
+  // Sin tocar updatedAt, para no pisar lo que editó en el otro dispositivo.
+  if (h) await db.habits.update(h.id, { tracking: 'reading', readingReady: true });
+}
+
 /**
  * Agrega los hábitos nuevos una sola vez. Pablo ya había creado el de luz roja
  * para el pelo: si aparece (acá o al sincronizar), el mío se retira mientras
  * siga sin usarse, para que no salga repetido.
  */
 export async function addPack(): Promise<void> {
-  await db.transaction('rw', [db.habits, db.habitLogs, db.tombstones], async () => {
+  await db.transaction('rw', [db.habits, db.habitLogs, db.tombstones, db.books], async () => {
+    await upgradeReading();
     for (const h of PACK) {
       const cur = await db.habits.get(h.id);
       // Sin tocar updatedAt: cada dispositivo lo corrige solo y no pisa ediciones del otro.

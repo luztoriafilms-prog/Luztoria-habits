@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { today } from '../domain/dates';
+import { livedDay, today } from '../domain/dates';
 
 /** La hora actual, refrescada cada minuto y al volver a la app. */
 export function useNow(): Date {
@@ -20,7 +20,12 @@ export function useNow(): Date {
   return now;
 }
 
-/** La fecha de hoy ('YYYY-MM-DD'), que cambia sola a medianoche. */
+/** El día que se está viviendo ('YYYY-MM-DD'); cambia solo a las 3 a. m. */
 export function useToday(): string {
+  return livedDay(useNow());
+}
+
+/** La fecha del calendario, que cambia a medianoche. Para los movimientos de plata. */
+export function useCalendarDate(): string {
   return today(useNow());
 }

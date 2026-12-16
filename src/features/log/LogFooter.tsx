@@ -8,6 +8,8 @@ export interface LogProps {
   habit: Habit;
   date: ISODate;
   onClose: () => void;
+  /** Lectura: abrir con este libro elegido */
+  bookId?: string;
 }
 export type FormProps = LogProps & { log?: HabitLog; logs: HabitLog[] };
 
@@ -25,7 +27,7 @@ export function Footer({ habit, date, log, onClose, label = 'Guardar' }: LogProp
             type="button"
             className="btn btn-ghost"
             onClick={async () => {
-              if ((log.workout || log.study || log.note) && !confirm('¿Borrar lo que anotaste este día?')) return;
+              if ((log.workout || log.study || log.reading || log.note) && !confirm('¿Borrar lo que anotaste este día?')) return;
               await removeLog(habit.id, date);
               vibrate(HAPTIC.undo);
               onClose();

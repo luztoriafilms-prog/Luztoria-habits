@@ -15,14 +15,14 @@ import { CountUp } from '../../components/motion/CountUp';
 import { Segmented } from '../../components/ui/Segmented';
 import { Icon } from '../../components/ui/Icon';
 import { useSetting } from '../../hooks/useSettings';
-import { useToday } from '../../hooks/useToday';
+import { useCalendarDate } from '../../hooks/useToday';
 import './finance.css';
 
 const monthFmt = new Intl.DateTimeFormat('es-CR', { month: 'long', year: 'numeric' });
 const MONTHS = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 
 export function FinancePage() {
-  const today = useToday();
+  const today = useCalendarDate();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [cur, setCur] = useState<Currency>('CRC');
   const txs = useLiveQuery(() => db.transactions.toArray(), []);

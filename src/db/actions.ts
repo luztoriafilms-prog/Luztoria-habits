@@ -1,6 +1,6 @@
 import { db } from './schema';
 import type { Habit, HabitLog, ISODate, LogLevel, Setting } from './types';
-import { today } from '../domain/dates';
+import { livedDay } from '../domain/dates';
 
 async function tombstone(table: string, key: string) {
   await db.tombstones.put({ id: `${table}|${key}`, table, key, deletedAt: Date.now() });
@@ -54,7 +54,7 @@ export async function setChecked(habit: Habit, date: ISODate, ids: string[]): Pr
   await saveLog({ ...prev, habitId: habit.id, date, level: all ? 'full' : 'minimum', checked: ids });
 }
 
-export type HabitDraft = Omit<Habit, 'id' | 'order' | 'archived' | 'createdAt' | 'updatedAt'>;
+export type HabitDraft = Omit<Habit, 'id' | 'readingReady' | 'order' | 'archived' | 'createdAt' | 'updatedAt'>;
 
 export async function createHabit(draft: HabitDraft): Promise<string> {
   const last = await db.habits.orderBy('order').last();
@@ -64,7 +64,7 @@ export async function createHabit(draft: HabitDraft): Promise<string> {
     id,
     order: (last?.order ?? -1) + 1,
     archived: 0,
-    createdAt: today(),
+    createdAt: livedDay(),
     updatedAt: Date.now(),
   });
   return id;
@@ -81,6 +81,7 @@ export async function updateHabit(id: string, draft: HabitDraft): Promise<void> 
     archived: current.archived,
     archivedAt: current.archivedAt,
     createdAt: current.createdAt,
+    ...(current.readingReady && { readingReady: true as const }),
     updatedAt: Date.now(),
   });
 }
@@ -90,7 +91,7 @@ export async function setArchived(id: string, archived: boolean): Promise<void> 
   const current = await db.habits.get(id);
   if (!current) return;
   const next: Habit = { ...current, archived: archived ? 1 : 0, updatedAt: Date.now() };
-  if (archived) next.archivedAt = today();
+  if (archived) next.archivedAt = livedDay();
   else delete next.archivedAt;
   await db.habits.put(next);
 }

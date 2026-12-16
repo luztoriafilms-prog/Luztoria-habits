@@ -28,6 +28,8 @@ import { CountUp } from '../../components/motion/CountUp';
 import { MonthCalendar, type CalendarCell } from '../../components/ui/MonthCalendar';
 import { Segmented } from '../../components/ui/Segmented';
 import { useToday } from '../../hooks/useToday';
+import { paceOf, perPageText } from '../../domain/reading';
+import { ReadingStats, type Bucket } from './ReadingStats';
 import { LogSheet } from './LogSheet';
 import '../progress/progress.css';
 import '../habits/habits.css';
@@ -82,20 +84,23 @@ function Content({ habit, logs }: { habit: Habit; logs: HabitLog[] }) {
   const t = totals(habit, logs, period.from, period.to);
   const periodKey = period.from + kind;
 
-  const bars = useMemo((): Bar[] => {
-    const sum = (from: ISODate, to: ISODate) => totals(habit, logs, from, to).total;
+  const buckets = useMemo((): Bucket[] => {
     const year = Number(period.from.slice(0, 4));
-    const points =
-      kind === 'año'
+    return kind === 'año'
         ? Array.from({ length: 12 }, (_, m) => {
             const from = toISODate(new Date(year, m, 1));
-            return { key: from, label: 'EFMAMJJASOND'[m], n: sum(from, toISODate(new Date(year, m + 1, 0))) };
+            return { key: from, label: 'EFMAMJJASOND'[m], from, to: toISODate(new Date(year, m + 1, 0)) };
           })
         : dateRange(period.from, period.to).map((d) => ({
             key: d,
             label: kind === 'semana' ? 'LKMJVSD'[weekday(d) - 1] : String(Number(d.slice(8))),
-            n: sum(d, d),
+            from: d,
+            to: d,
           }));
+  }, [kind, period.from, period.to]);
+
+  const bars = useMemo((): Bar[] => {
+    const points = buckets.map((b) => ({ ...b, n: totals(habit, logs, b.from, b.to).total }));
     // En semana y mes la barra llena es la meta, o el mejor día si la pasaste.
     const goal = kind === 'año' ? 0 : (habit.target?.value ?? 0);
     const max = Math.max(goal, ...points.map((p) => p.n), 1);
@@ -108,7 +113,7 @@ function Content({ habit, logs }: { habit: Habit; logs: HabitLog[] }) {
       future: p.key > today,
       highlight: p.key === today,
     }));
-  }, [kind, period.from, period.to, habit, logs, unit, today]);
+  }, [kind, buckets, habit, logs, unit, today]);
 
   const cells = useMemo(() => {
     const m = new Map<ISODate, CalendarCell>();
@@ -206,6 +211,8 @@ function Content({ habit, logs }: { habit: Habit; logs: HabitLog[] }) {
         </section>
       )}
 
+      {kindOf === 'reading' && <ReadingStats logs={logs} period={period} today={today} buckets={buckets} />}
+
       {kindOf === 'study' && <StudyTable logs={logs} from={period.from} to={period.to} />}
 
       {times.length > 0 && (
@@ -273,6 +280,13 @@ function LogDetail({ log, habit }: { log: HabitLog; habit: Habit }) {
       {log.study?.map((s) => (
         <small key={s.id}>
           {s.area}: {s.topic} · {formatQty(s.minutes)} min{s.note && ` · “${s.note}”`}
+        </small>
+      ))}
+      {log.reading?.map((s) => (
+        <small key={s.id}>
+          {s.title}: página {formatQty(s.from)} a {formatQty(s.to)}
+          {s.minutes ? ` · ${formatQty(s.minutes)} min · ${perPageText(paceOf([s]))}` : ''}
+          {s.note && ` · “${s.note}”`}
         </small>
       ))}
       {log.sleep && (
