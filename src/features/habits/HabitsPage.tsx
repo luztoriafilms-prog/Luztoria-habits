@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArchiveRestore, Check, ChevronDown, ChevronUp, PenLine, Plus } from 'lucide-react';
+import { ArchiveRestore, Check, ChevronDown, ChevronUp, Clock, PenLine, Plus } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -7,6 +7,7 @@ import { db } from '../../db/schema';
 import { reorderHabits, setArchived } from '../../db/actions';
 import type { Habit } from '../../db/types';
 import { describeFrequency } from '../../domain/schedule';
+import { formatTime } from '../../domain/tracking';
 import { formatInt } from '../../domain/format';
 import { Icon } from '../../components/ui/Icon';
 import { useToday } from '../../hooks/useToday';
@@ -49,6 +50,12 @@ export function HabitsPage() {
           <Plus size={18} aria-hidden /> Nuevo
         </Link>
       </header>
+
+      {active.length > 0 && (
+        <Link to="/horario" className="btn habits-times">
+          <Clock size={16} aria-hidden /> Poner hora a mis hábitos
+        </Link>
+      )}
 
       {active.length === 0 && (
         <p className="muted" style={{ marginTop: 24 }}>
@@ -136,6 +143,7 @@ function HabitCard({ habit: h, logged, onLog, children }: { habit: Habit; logged
             {[
               CATEGORY_LABEL[h.category],
               describeFrequency(h.frequency),
+              h.time && formatTime(h.time),
               h.target && `${formatInt(h.target.value)} ${h.target.unit}`,
             ]
               .filter(Boolean)

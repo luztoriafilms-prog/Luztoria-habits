@@ -6,6 +6,7 @@ import { db } from '../../db/schema';
 import { createHabit, deleteHabit, setArchived, updateHabit, type HabitDraft } from '../../db/actions';
 import type { Categoria, CheckItem, Frequency, Habit, SleepPlan, StudyArea, Tracking, Weekday } from '../../db/types';
 import { WEEKDAY_NAME, WEEKDAY_SHORT } from '../../domain/dates';
+import { TimeField } from '../../components/ui/TimeField';
 import { HABIT_ICONS, Icon } from '../../components/ui/Icon';
 import { trackingOf } from '../../domain/tracking';
 import { CATEGORIES, HABIT_COLORS, UNIT_SUGGESTIONS } from './constants';
@@ -215,6 +216,24 @@ export function HabitEditor() {
           />
         </label>
 
+        <div className="field">
+          <span>A qué hora lo hacés</span>
+          {form.tracking === 'sleep' ? (
+            <small>Las horas de acostarte y levantarte están más abajo, en Qué querés anotar.</small>
+          ) : (
+            <>
+              <div>
+                <TimeField value={form.time} label="A qué hora lo hacés" onChange={(t) => set('time', t ?? '')} />
+              </div>
+              <small>
+                {form.tracking === 'checklist'
+                  ? 'Cada cosa de la lista tiene su hora más abajo. Esta es para las que no tengan.'
+                  : 'Sale en Tu día, con cuánto te falta o cuánto te pasaste.'}
+              </small>
+            </>
+          )}
+        </div>
+
         <label className="field">
           <span>Frase de identidad</span>
           <div className="prefixed">
@@ -304,14 +323,6 @@ export function HabitEditor() {
             </div>
           )}
         </fieldset>
-
-        {form.tracking !== 'sleep' && (
-          <label className="field">
-            <span>A qué hora (opcional)</span>
-            <input type="time" value={form.time} onChange={(e) => set('time', e.target.value)} />
-            <small>{form.tracking === 'checklist' ? 'Para lo de la lista que no tenga su propia hora.' : 'Sale en Tu día, con cuánto te falta o cuánto te pasaste.'}</small>
-          </label>
-        )}
 
         <fieldset className="field">
           <legend>Meta numérica (opcional)</legend>

@@ -13,8 +13,11 @@ export function UpdatePrompt() {
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_url, reg) {
-      // Revisa si hay versión nueva cada hora mientras la app está abierta.
-      if (reg) window.setInterval(() => void reg.update().catch(() => {}), 60 * 60 * 1000);
+      if (!reg) return;
+      // Busca versión nueva al volver a la app y cada hora: en el celular casi nunca se recarga.
+      const check = () => void (document.visibilityState === 'visible' && reg.update().catch(() => {}));
+      document.addEventListener('visibilitychange', check);
+      window.setInterval(check, 60 * 60 * 1000);
     },
   });
 

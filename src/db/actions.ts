@@ -111,6 +111,11 @@ export async function updateHabit(id: string, draft: HabitDraft): Promise<void> 
   });
 }
 
+/** A qué hora se hace; sin hora, se quita. */
+export async function setHabitTime(id: string, time?: string): Promise<void> {
+  await db.habits.update(id, { time, updatedAt: Date.now() });
+}
+
 /** Archivar conserva todo el historial; el hábito deja de aparecer en Hoy. */
 export async function setArchived(id: string, archived: boolean): Promise<void> {
   const current = await db.habits.get(id);

@@ -609,3 +609,12 @@ input[type='time'] {
 .amount-timer small {
   color: var(--text-2);
 }
+.sheet-time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: var(--text-2);
+}

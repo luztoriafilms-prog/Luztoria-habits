@@ -1,16 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeft, X } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { db } from '../../db/schema';
-import { setSetting } from '../../db/actions';
+import { setHabitTime, setSetting } from '../../db/actions';
 import type { Habit } from '../../db/types';
 import { formatTime, trackingOf } from '../../domain/tracking';
+import { TimeField } from '../../components/ui/TimeField';
 import { Icon } from '../../components/ui/Icon';
 import { useSetting } from '../../hooks/useSettings';
 import './day.css';
-
-const setTime = (id: string, time?: string) => db.habits.update(id, { time, updatedAt: Date.now() });
 
 /** Horas que ya salen de otro dato del hábito (sueño, lista con hora). */
 function ownTimes(h: Habit): string | null {
@@ -26,8 +25,6 @@ export function SchedulePage() {
   const habits = useLiveQuery(() => db.habits.where('archived').equals(0).sortBy('order'), []);
   const alerts = useSetting<boolean>('dayAlerts', false);
   const [denied, setDenied] = useState(false);
-  /** Veces que se quitó una hora: vuelve a dibujar el campo vacío */
-  const [cleared, setCleared] = useState(0);
 
   const toggleAlerts = async (on: boolean) => {
     setDenied(false);
@@ -58,19 +55,7 @@ export function SchedulePage() {
               {own ? (
                 <Link to={`/habitos/${h.id}`}>Cambiar</Link>
               ) : (
-                <>
-                  {/* Sin controlar: mientras se escribe la hora a medias, el valor llega vacío. */}
-                  <input
-                    key={cleared}
-                    type="time"
-                    defaultValue={h.time ?? ''}
-                    aria-label={`Hora de ${h.name}`}
-                    onChange={(e) => e.target.value && void setTime(h.id, e.target.value)}
-                  />
-                  <button className="icon-btn" aria-label={`Quitar la hora de ${h.name}`} disabled={!h.time} onClick={() => void setTime(h.id, undefined).then(() => setCleared((n) => n + 1))}>
-                    <X size={15} />
-                  </button>
-                </>
+                <TimeField value={h.time} label={`Hora de ${h.name}`} onChange={(t) => void setHabitTime(h.id, t)} />
               )}
             </li>
           );

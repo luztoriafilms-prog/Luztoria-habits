@@ -6,6 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 // (usuario.github.io/nombre-del-repo/) sin importar cómo se llame el repo.
 export default defineConfig({
   base: './',
+  define: { __BUILT_AT__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     react(),
     VitePWA({

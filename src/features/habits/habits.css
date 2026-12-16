@@ -400,3 +400,9 @@
   line-height: 1.5;
   color: var(--text-2);
 }
+.habits-times {
+  color: var(--gold);
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}

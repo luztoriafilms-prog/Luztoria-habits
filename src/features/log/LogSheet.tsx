@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Minus, Plus, Timer, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { db } from '../../db/schema';
-import { saveLog } from '../../db/actions';
+import { saveLog, setHabitTime } from '../../db/actions';
 import type { Exercise, LogLevel } from '../../db/types';
 import { unitMinutes } from '../../domain/focus';
 import { formatLongDate } from '../../domain/dates';
@@ -18,6 +18,7 @@ import {
   trackingOf,
   withUnit,
 } from '../../domain/tracking';
+import { TimeField } from '../../components/ui/TimeField';
 import { Segmented } from '../../components/ui/Segmented';
 import { Sheet } from '../../components/ui/Sheet';
 import { HAPTIC, vibrate } from '../../hooks/haptics';
@@ -43,6 +44,12 @@ export function LogSheet(props: LogProps) {
   ];
   return (
     <Sheet title={habit.name} eyebrow={formatLongDate(date)} onClose={props.onClose}>
+      {!['sleep', 'checklist'].includes(trackingOf(habit)) && (
+        <div className="sheet-time">
+          <span>A qué hora lo hacés</span>
+          <TimeField value={habit.time} label={`Hora de ${habit.name}`} onChange={(t) => void setHabitTime(habit.id, t)} />
+        </div>
+      )}
       <Form {...props} log={data.log} logs={data.logs} />
     </Sheet>
   );

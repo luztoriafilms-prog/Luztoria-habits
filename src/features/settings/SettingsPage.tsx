@@ -27,6 +27,7 @@ import { PinSection } from './PinSection';
 import { SyncSection } from './SyncSection';
 import '../habits/habits.css';
 import '../journal/journal.css';
+import { VersionCard } from './VersionCard';
 import './settings.css';
 
 const dateFmt = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
@@ -204,6 +205,8 @@ export function SettingsPage() {
       </section>
 
       {/* Exportar */}
+      <VersionCard />
+
       <section>
         <h2 className="section-title">Exportar</h2>
         <div className="card set-card">
