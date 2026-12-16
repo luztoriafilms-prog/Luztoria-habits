@@ -1,10 +1,11 @@
 import { motion } from 'framer-motion';
 import { ArrowUpRight, NotebookPen, Timer } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { db } from '../../db/schema';
 import { toggleLog } from '../../db/actions';
-import type { LogLevel } from '../../db/types';
+import type { Habit, LogLevel } from '../../db/types';
 import { formatLongDate, greeting, today } from '../../domain/dates';
 import { dayProgress, habitsForDay } from '../../domain/schedule';
 import { ProgressRing } from '../../components/charts/ProgressRing';
@@ -13,6 +14,8 @@ import { useProfileName } from '../../hooks/useSettings';
 import { useNow } from '../../hooks/useToday';
 import { Logo } from '../../components/brand/Logo';
 import { HAPTIC, vibrate } from '../../hooks/haptics';
+import { hasDetail, isTracked, isWorkout, nextRoutine } from '../../domain/tracking';
+import { LogSheet } from '../log/LogSheet';
 import { HabitRow } from './HabitRow';
 import { VisionStrip } from './VisionStrip';
 import { Nudges } from './Nudges';
@@ -25,15 +28,33 @@ export function TodayPage() {
   const habits = useLiveQuery(() => db.habits.where('archived').equals(0).toArray(), []);
   const logs = useLiveQuery(() => db.habitLogs.where('date').equals(date).toArray(), [date]);
 
+  const [openId, setOpenId] = useState<string | null>(null);
+  const workoutIds = (habits ?? []).filter(isWorkout).map((h) => h.id);
+  const workoutLogs = useLiveQuery(
+    () => db.habitLogs.where('habitId').anyOf(workoutIds).toArray(),
+    [workoutIds.join()],
+  );
+
   if (!habits || !logs) return <div className="page" />;
 
   const todays = habitsForDay(habits, date);
-  const byHabit = new Map(logs.map((l) => [l.habitId, l.level]));
+  const byHabit = new Map(logs.map((l) => [l.habitId, l]));
   const progress = dayProgress(todays, logs);
   const doneCount = todays.filter((h) => byHabit.has(h.id)).length;
 
-  const mark = async (habitId: string, level: LogLevel) => {
-    const result = await toggleLog(habitId, date, level);
+  const openHabit = habits.find((h) => h.id === openId);
+
+  const mark = async (h: Habit, level: LogLevel) => {
+    const log = byHabit.get(h.id);
+    // Si hay algo anotado, un toque abre el detalle en vez de borrarlo.
+    if (log && hasDetail(h, log)) {
+      setOpenId(h.id);
+      return null;
+    }
+    const value = level === 'full' && !isWorkout(h) ? h.target?.value : undefined;
+    const result = await toggleLog(h.id, date, level, value);
+    // Entrenos y versiones mínimas: preguntar de una qué se hizo.
+    if (result && isTracked(h) && (isWorkout(h) || level === 'minimum')) setOpenId(h.id);
     vibrate(result === null ? HAPTIC.undo : level === 'full' ? HAPTIC.complete : HAPTIC.minimum);
     return result;
   };
@@ -108,14 +129,22 @@ export function TodayPage() {
               <HabitRow
                 key={h.id}
                 habit={h}
-                level={byHabit.get(h.id)}
-                onTap={() => mark(h.id, 'full')}
-                onLongPress={() => mark(h.id, 'minimum')}
+                log={byHabit.get(h.id)}
+                suggestion={
+                  isWorkout(h) ? nextRoutine((workoutLogs ?? []).filter((l) => l.habitId === h.id), date) : undefined
+                }
+                onDetail={() => setOpenId(h.id)}
+                onTap={() => mark(h, 'full')}
+                onLongPress={() => mark(h, 'minimum')}
               />
             ))}
           </ul>
         )}
       </section>
+
+      {openHabit && (
+        <LogSheet key={openHabit.id + date} habit={openHabit} date={date} onClose={() => setOpenId(null)} />
+      )}
 
       <section className="quick" aria-label="Accesos rápidos">
         <Link to="/journal" className="quick-card card">

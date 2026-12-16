@@ -22,7 +22,11 @@ import { today } from '../../domain/dates';
 import { daysSince } from './backupReminder';
 import { useSetting } from '../../hooks/useSettings';
 import { HAPTICS_KEY } from '../../hooks/haptics';
+import { disconnect, useSyncState } from '../../sync/engine';
+import { PinSection } from './PinSection';
+import { SyncSection } from './SyncSection';
 import '../habits/habits.css';
+import '../journal/journal.css';
 import './settings.css';
 
 const dateFmt = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
@@ -45,6 +49,7 @@ export function SettingsPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const share = canShareFiles();
   const days = daysSince(lastBackup);
+  const synced = useSyncState().status !== 'off';
 
   const onFile = async (f?: File) => {
     if (!f) return;
@@ -68,7 +73,11 @@ export function SettingsPage() {
 
   const doReplace = async () => {
     if (!pending) return;
-    if (!confirm('Esto reemplaza TODO lo de este dispositivo por el respaldo. ¿Seguís?')) return;
+    if (!confirm(
+        'Esto reemplaza TODO lo de este dispositivo por el respaldo. ¿Seguís?' +
+          (synced ? ' También lo desconecta de la sincronización, para que la copia de internet no vuelva a traer lo reemplazado.' : ''),
+      )) return;
+    if (synced) await disconnect();
     await replaceWithBackup(pending);
     setPending(null);
     setMsg({ kind: 'ok', text: 'Listo: este dispositivo quedó igual al respaldo.' });
@@ -81,6 +90,9 @@ export function SettingsPage() {
         <h1 className="page-title">Ajustes</h1>
       </header>
 
+      <SyncSection />
+      <PinSection />
+
       {/* Respaldo */}
       <section>
         <h2 className="section-title">Respaldo</h2>
@@ -92,8 +104,9 @@ export function SettingsPage() {
               : 'Todavía no has hecho ningún respaldo.'}
           </p>
           <p className="set-help">
-            Tus datos viven solo en este dispositivo. El respaldo es un archivo con todo; guardalo en Drive o mandátelo a vos
-            mismo.
+            {synced
+              ? 'La sincronización ya guarda una copia cifrada. Este archivo es un seguro extra y no va cifrado: guardalo en un lugar privado.'
+              : 'Tus datos viven solo en este dispositivo. El respaldo es un archivo con todo; guardalo en Drive o mandátelo a vos mismo.'}
           </p>
           <div className="set-actions">
             {share && (
@@ -213,7 +226,9 @@ export function SettingsPage() {
       <p className="set-about">
         Luztoria · hecha para Pablo · {counts && `${formatInt(counts.logs)} marcas, ${formatInt(counts.journal)} días de journal`}
         <br />
-        Sin servidores, sin cuentas, sin rastreo. Todo queda en este dispositivo.
+        {synced
+          ? 'Sin rastreo. Fuera de tus dispositivos solo hay una copia cifrada en tu GitHub.'
+          : 'Sin servidores, sin cuentas, sin rastreo. Todo queda en este dispositivo.'}
       </p>
     </div>
   );
@@ -252,7 +267,7 @@ function DangerZone() {
       <div className="card set-card danger">
         {step === 0 && (
           <>
-            <p className="set-help">Borra todos tus hábitos, marcas, journal, focus, finanzas y revisiones de este dispositivo.</p>
+            <p className="set-help">Borra todos tus hábitos, marcas, journal, focus, finanzas y revisiones de este dispositivo, y lo desconecta de la sincronización. La copia cifrada de internet no se borra.</p>
             <button className="btn btn-ghost btn-danger" onClick={() => setStep(1)}>
               Borrar todos los datos
             </button>

@@ -16,7 +16,7 @@ export default defineConfig({
         id: './',
         name: 'Luztoria',
         short_name: 'Luztoria',
-        description: 'Hábitos, journal, focus y finanzas. Tus datos se quedan en tu dispositivo.',
+        description: 'Hábitos, journal, focus y finanzas. Tus datos son solo tuyos.',
         lang: 'es-CR',
         dir: 'ltr',
         start_url: './',

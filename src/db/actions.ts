@@ -14,6 +14,7 @@ export async function toggleLog(
   habitId: string,
   date: ISODate,
   level: LogLevel,
+  value?: number,
 ): Promise<LogLevel | null> {
   return db.transaction('rw', [db.habitLogs, db.tombstones], async () => {
     const current = await db.habitLogs.get([habitId, date]);
@@ -23,9 +24,25 @@ export async function toggleLog(
       return null;
     }
     const log: HabitLog = { habitId, date, level, updatedAt: Date.now() };
+    if (value !== undefined) log.value = value;
     await db.habitLogs.put(log);
     await db.tombstones.delete(`habitLogs|${habitId}|${date}`);
     return level;
+  });
+}
+
+/** Guarda el detalle de un día: cantidad, nota o entrenamiento. */
+export async function saveLog(log: Omit<HabitLog, 'updatedAt'>): Promise<void> {
+  await db.transaction('rw', [db.habitLogs, db.tombstones], async () => {
+    await db.habitLogs.put({ ...log, updatedAt: Date.now() });
+    await db.tombstones.delete(`habitLogs|${log.habitId}|${log.date}`);
+  });
+}
+
+export async function removeLog(habitId: string, date: ISODate): Promise<void> {
+  await db.transaction('rw', [db.habitLogs, db.tombstones], async () => {
+    await db.habitLogs.delete([habitId, date]);
+    await tombstone('habitLogs', `${habitId}|${date}`);
   });
 }
 

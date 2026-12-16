@@ -14,6 +14,7 @@ import { ReviewPage } from './features/review/ReviewPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { ProgressPage } from './features/progress/ProgressPage';
 import { MorePage } from './app/MorePage';
+import { LogPage } from './features/log/LogPage';
 import { TodayPage } from './features/today/TodayPage';
 import { HabitsPage } from './features/habits/HabitsPage';
 import { HabitEditor } from './features/habits/HabitEditor';
@@ -31,6 +32,7 @@ export default function App() {
             <Route path="habitos" element={<HabitsPage />} />
             <Route path="habitos/nuevo" element={<HabitEditor />} />
             <Route path="habitos/:id" element={<HabitEditor />} />
+            <Route path="registro/:id" element={<LogPage />} />
             <Route path="progreso" element={<ProgressPage />} />
             <Route path="journal" element={<JournalPage />} />
             <Route path="journal/:date" element={<JournalPage />} />

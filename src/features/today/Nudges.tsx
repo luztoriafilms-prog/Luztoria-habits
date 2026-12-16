@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { NotebookPen, ShieldCheck } from 'lucide-react';
+import { CloudOff, NotebookPen, ShieldCheck } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { db } from '../../db/schema';
@@ -10,6 +10,7 @@ import { reviewDue, weekLabel } from '../../domain/review';
 import { addDays, weekStart } from '../../domain/dates';
 import { backupDue, daysSince } from '../settings/backupReminder';
 import { useSetting } from '../../hooks/useSettings';
+import { useSyncState } from '../../sync/engine';
 import '../settings/settings.css';
 
 /** Avisos de Hoy: la revisión del domingo y el respaldo semanal. */
@@ -21,11 +22,28 @@ export function Nudges({ date }: { date: ISODate }) {
 
   const due = reviews ? reviewDue(date, (w) => reviews.includes(w)) : null;
   const backup = backupDue({ lastBackupAt, firstUseAt, snoozedUntil });
-  if (!due && !backup) return null;
+  const sync = useSyncState();
+  // Sin internet se arregla solo; esto es lo que necesita que Pablo haga algo.
+  const syncBroken = sync.status === 'error' && !!sync.error && !['offline', 'server', 'conflict'].includes(sync.error.kind);
+  if (!due && !backup && !syncBroken) return null;
   const days = daysSince(lastBackupAt);
 
   return (
     <section className="nudges" aria-label="Avisos">
+      {syncBroken && (
+        <div className="card nudge">
+          <span className="nudge-icon">
+            <CloudOff size={18} />
+          </span>
+          <span className="nudge-text">
+            <strong>No se está sincronizando</strong>
+            <span>{sync.error!.message}</span>
+          </span>
+          <Link to="/ajustes" className="btn btn-gold btn-sm">
+            Revisar
+          </Link>
+        </div>
+      )}
       {due && (
         <motion.div className="card nudge" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           <span className="nudge-icon">

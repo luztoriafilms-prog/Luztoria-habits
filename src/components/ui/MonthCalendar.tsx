@@ -4,18 +4,25 @@ import type { ISODate } from '../../db/types';
 import { addDays, fromISODate, toISODate, weekStart } from '../../domain/dates';
 import './calendar.css';
 
+export interface CalendarCell {
+  text: string;
+  level: 'full' | 'minimum';
+}
+
 interface Props {
-  selected: ISODate;
+  selected?: ISODate;
   max: ISODate;
   /** Marca de cada día: número 1-5 (ánimo) o true (hay entrada sin ánimo) */
-  marks: Map<ISODate, number | true>;
+  marks?: Map<ISODate, number | true>;
+  /** Cantidad de cada día, escrita debajo del número */
+  cells?: Map<ISODate, CalendarCell>;
   onSelect: (d: ISODate) => void;
 }
 
 const monthFmt = new Intl.DateTimeFormat('es-CR', { month: 'long', year: 'numeric' });
 
-export function MonthCalendar({ selected, max, marks, onSelect }: Props) {
-  const [month, setMonth] = useState(() => selected.slice(0, 7) + '-01');
+export function MonthCalendar({ selected, max, marks, cells, onSelect }: Props) {
+  const [month, setMonth] = useState(() => (selected ?? max).slice(0, 7) + '-01');
   const first = month;
   const d = fromISODate(first);
   const last = toISODate(new Date(d.getFullYear(), d.getMonth() + 1, 0));
@@ -47,7 +54,8 @@ export function MonthCalendar({ selected, max, marks, onSelect }: Props) {
         {days.map((day) => {
           const out = day.slice(0, 7) !== first.slice(0, 7);
           const future = day > max;
-          const mark = marks.get(day);
+          const mark = marks?.get(day);
+          const cell = cells?.get(day);
           return (
             <button
               key={day}
@@ -56,14 +64,17 @@ export function MonthCalendar({ selected, max, marks, onSelect }: Props) {
                 (out ? ' is-out' : '') +
                 (day === selected ? ' is-sel' : '') +
                 (day === max ? ' is-today' : '') +
-                (typeof mark === 'number' ? ` mood-${mark}` : mark ? ' has-entry' : '')
+                (typeof mark === 'number' ? ` mood-${mark}` : mark ? ' has-entry' : '') +
+                (cells ? ' cal-cell' : '') +
+                (cell ? ` lvl-${cell.level}` : '')
               }
               disabled={future}
               onClick={() => onSelect(day)}
-              aria-label={day + (mark ? ', con entrada' : '')}
-              aria-pressed={day === selected}
+              aria-label={day + (mark ? ', con entrada' : '') + (cell ? `: ${cell.text}` : '')}
+              aria-pressed={selected ? day === selected : undefined}
             >
               {Number(day.slice(8))}
+              {cells && <b>{cell?.text ?? ''}</b>}
             </button>
           );
         })}

@@ -1,0 +1,272 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { db } from '../../db/schema';
+import type { Exercise, Habit, HabitLog, ISODate } from '../../db/types';
+import { dateRange, formatLongDate, toISODate, weekday } from '../../domain/dates';
+import { periodOf, shiftPeriod, type PeriodKind } from '../../domain/stats';
+import {
+  amountOf,
+  formatQty,
+  isTracked,
+  isWorkout,
+  muscleLabel,
+  routineLabel,
+  routineTimes,
+  totalReps,
+  totals,
+  unitOf,
+  withUnit,
+} from '../../domain/tracking';
+import { BarTrend, type Bar } from '../../components/charts/BarTrend';
+import { CountUp } from '../../components/motion/CountUp';
+import { MonthCalendar, type CalendarCell } from '../../components/ui/MonthCalendar';
+import { Segmented } from '../../components/ui/Segmented';
+import { useToday } from '../../hooks/useToday';
+import { LogSheet } from './LogSheet';
+import '../progress/progress.css';
+import '../habits/habits.css';
+import './log.css';
+
+const KINDS: { value: PeriodKind; label: string }[] = [
+  { value: 'semana', label: 'Semana' },
+  { value: 'mes', label: 'Mes' },
+  { value: 'año', label: 'Año' },
+];
+
+/** Historial de un hábito: totales por semana, mes y año, calendario y detalle por día. */
+export function LogPage() {
+  const { id = '' } = useParams();
+  const data = useLiveQuery(
+    async () => ({
+      habit: await db.habits.get(id),
+      logs: await db.habitLogs.where('habitId').equals(id).toArray(),
+    }),
+    [id],
+  );
+  if (!data) return <div className="page" />;
+  if (!data.habit)
+    return (
+      <div className="page">
+        <p className="muted">
+          Ese hábito no existe. <Link to="/habitos">Volver a Hábitos</Link>
+        </p>
+      </div>
+    );
+  return <Content habit={data.habit} logs={data.logs} />;
+}
+
+function exerciseText(e: Exercise): string {
+  const count = e.reps ? `${e.sets ?? 1}×${e.reps}` : e.sets ? `${e.sets} series` : '';
+  return [e.name, count, e.weight && `${formatQty(e.weight)} kg`].filter(Boolean).join(' ');
+}
+
+function Content({ habit, logs }: { habit: Habit; logs: HabitLog[] }) {
+  const today = useToday();
+  const navigate = useNavigate();
+  const [kind, setKind] = useState<PeriodKind>('semana');
+  const [anchor, setAnchor] = useState<ISODate>(today);
+  const [open, setOpen] = useState<ISODate | null>(null);
+  const workout = isWorkout(habit);
+  const tracked = isTracked(habit);
+  const unit = unitOf(habit);
+  const period = periodOf(kind, anchor);
+  const canNext = shiftPeriod(period, 1).from <= today;
+  const t = totals(habit, logs, period.from, period.to);
+  const periodKey = period.from + kind;
+
+  const bars = useMemo((): Bar[] => {
+    const sum = (from: ISODate, to: ISODate) => totals(habit, logs, from, to).total;
+    const year = Number(period.from.slice(0, 4));
+    const points =
+      kind === 'año'
+        ? Array.from({ length: 12 }, (_, m) => {
+            const from = toISODate(new Date(year, m, 1));
+            return { key: from, label: 'EFMAMJJASOND'[m], n: sum(from, toISODate(new Date(year, m + 1, 0))) };
+          })
+        : dateRange(period.from, period.to).map((d) => ({
+            key: d,
+            label: kind === 'semana' ? 'LKMJVSD'[weekday(d) - 1] : String(Number(d.slice(8))),
+            n: sum(d, d),
+          }));
+    // En semana y mes la barra llena es la meta, o el mejor día si la pasaste.
+    const goal = kind === 'año' ? 0 : (habit.target?.value ?? 0);
+    const max = Math.max(goal, ...points.map((p) => p.n), 1);
+    return points.map((p) => ({
+      key: p.key,
+      label: p.label,
+      value: p.n / max,
+      title: `${p.label}: ${withUnit(p.n, unit)}`,
+      amount: p.n ? formatQty(p.n) : '',
+      future: p.key > today,
+      highlight: p.key === today,
+    }));
+  }, [kind, period.from, period.to, habit, logs, unit, today]);
+
+  const cells = useMemo(() => {
+    const m = new Map<ISODate, CalendarCell>();
+    for (const l of logs) {
+      const n = amountOf(habit, l);
+      m.set(l.date, { text: n === null ? '✓' : formatQty(n), level: l.level });
+    }
+    return m;
+  }, [logs, habit]);
+
+  const days = logs
+    .filter((l) => l.date >= period.from && l.date <= period.to)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const times = workout ? routineTimes(logs) : [];
+
+  return (
+    <div className="page progress">
+      <button className="back-link log-back" onClick={() => navigate(-1)}>
+        <ArrowLeft size={16} aria-hidden /> Volver
+      </button>
+      <header>
+        <p className="eyebrow">Historial</p>
+        <h1 className="page-title">{habit.name}</h1>
+      </header>
+
+      <div className="progress-controls">
+        <Segmented
+          label="Periodo"
+          options={KINDS}
+          value={kind}
+          onChange={(k) => {
+            setKind(k);
+            setAnchor(today);
+          }}
+        />
+        <div className="period-nav">
+          <button
+            className="icon-btn"
+            aria-label="Periodo anterior"
+            onClick={() => setAnchor(shiftPeriod(period, -1).from)}
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <span className="period-label">{period.label}</span>
+          <button
+            className="icon-btn"
+            aria-label="Periodo siguiente"
+            disabled={!canNext}
+            onClick={() => setAnchor(shiftPeriod(period, 1).from)}
+          >
+            <ChevronRight size={18} />
+          </button>
+        </div>
+      </div>
+
+      <section className="card reg-total">
+        <p>
+          <span className="reg-big">
+            <CountUp key={periodKey} value={tracked ? t.total : t.days} />
+          </span>
+          {tracked ? `${unit} en total` : 'días cumplidos'}
+        </p>
+        <dl>
+          <div>
+            <dt>{workout ? 'Entrenos' : 'Días'}</dt>
+            <dd>{formatQty(t.days)}</dd>
+          </div>
+          <div>
+            <dt>Con lo mínimo</dt>
+            <dd>{formatQty(t.minimum)}</dd>
+          </div>
+          {t.measured > 0 && (
+            <div>
+              <dt>Promedio</dt>
+              <dd>{formatQty(Math.round(t.average * 10) / 10)}</dd>
+            </div>
+          )}
+        </dl>
+      </section>
+
+      {tracked && (
+        <section>
+          <h2 className="section-title">{kind === 'año' ? 'Por mes' : 'Por día'}</h2>
+          <div className="card chart-card">
+            <BarTrend key={periodKey} bars={bars} />
+          </div>
+        </section>
+      )}
+
+      {times.length > 0 && (
+        <section>
+          <h2 className="section-title">Cuánto te demora cada uno</h2>
+          <ul className="reg-times card">
+            {times.map((r) => (
+              <li key={r.id}>
+                <span>
+                  {routineLabel(r.id)} <small>· {withUnit(r.times, 'veces')}</small>
+                </span>
+                <b>{r.avg ? `${formatQty(Math.round(r.avg))} min` : 'Sin tiempo'}</b>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section>
+        <h2 className="section-title">Calendario</h2>
+        {tracked && <p className="section-note">Tocá un día para anotarlo o corregirlo.</p>}
+        <div className="card">
+          <MonthCalendar max={today} cells={cells} onSelect={(d) => tracked && setOpen(d)} />
+        </div>
+      </section>
+
+      <section>
+        <h2 className="section-title">Día por día</h2>
+        {days.length === 0 ? (
+          <p className="muted">Nada anotado en este periodo.</p>
+        ) : (
+          <ul className="reg-days card">
+            {days.map((l) => {
+              const n = amountOf(habit, l);
+              return (
+                <li key={l.date}>
+                  <button
+                    className={'reg-day' + (l.level === 'full' ? ' is-full' : '')}
+                    disabled={!tracked}
+                    onClick={() => setOpen(l.date)}
+                  >
+                    <span>
+                      {formatLongDate(l.date)}
+                      <LogDetail log={l} />
+                    </span>
+                    <b>{n !== null ? withUnit(n, unit) : l.level === 'full' ? 'Completo' : 'Mínimo'}</b>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {open && <LogSheet key={open} habit={habit} date={open} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+function LogDetail({ log }: { log: HabitLog }) {
+  const w = log.workout;
+  const reps = w ? totalReps(w.exercises) : 0;
+  return (
+    <>
+      {w && (
+        <small>
+          {routineLabel(w.routine)}
+          {w.muscles.length > 0 && `: ${w.muscles.map((m) => muscleLabel(m).toLowerCase()).join(', ')}`}
+        </small>
+      )}
+      {w && w.exercises.length > 0 && (
+        <small>
+          {w.exercises.map(exerciseText).join(' · ')}
+          {reps > 0 && ` (${withUnit(reps, 'repeticiones')})`}
+        </small>
+      )}
+      {log.note && <small>“{log.note}”</small>}
+    </>
+  );
+}

@@ -1,22 +1,28 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Check, Link2 } from 'lucide-react';
+import { Check, Link2, PenLine, Timer } from 'lucide-react';
 import { useState } from 'react';
-import type { Habit, LogLevel } from '../../db/types';
+import type { Habit, HabitLog, LogLevel } from '../../db/types';
 import { Icon } from '../../components/ui/Icon';
 import { Burst } from '../../components/motion/Burst';
 import { useLongPress } from '../../hooks/useLongPress';
-import { formatInt } from '../../domain/format';
+import { amountOf, formatQty, isTracked, isWorkout, routineLabel, unitOf, withUnit } from '../../domain/tracking';
+import { clock, useWorkoutTimer } from '../log/useWorkoutTimer';
+import '../log/log.css';
 
 interface Props {
   habit: Habit;
-  level: LogLevel | undefined;
+  log: HabitLog | undefined;
+  /** Rutina que toca hoy (solo entrenos) */
+  suggestion?: string;
+  onDetail: () => void;
   onTap: () => Promise<LogLevel | null>;
   onLongPress: () => Promise<LogLevel | null>;
 }
 
 const HOLD_MS = 500;
 
-export function HabitRow({ habit, level, onTap, onLongPress }: Props) {
+export function HabitRow({ habit, log, suggestion, onDetail, onTap, onLongPress }: Props) {
+  const level = log?.level;
   const reduce = useReducedMotion();
   const [burstKey, setBurstKey] = useState(0);
 
@@ -32,10 +38,11 @@ export function HabitRow({ habit, level, onTap, onLongPress }: Props) {
 
   const done = level === 'full';
   const minimum = level === 'minimum';
+  const amount = log ? amountOf(habit, log) : null;
   const subtitle = minimum
-    ? `Versión mínima · ${habit.minimum}`
+    ? `Versión mínima · ${amount !== null ? withUnit(amount, unitOf(habit)) : log?.workout ? 'lo que pudiste' : habit.minimum}`
     : habit.target
-      ? `${formatInt(habit.target.value)} ${habit.target.unit}`
+      ? withUnit(amount ?? habit.target.value, unitOf(habit))
       : habit.minimum
         ? `Mínimo: ${habit.minimum}`
         : '';
@@ -94,6 +101,45 @@ export function HabitRow({ habit, level, onTap, onLongPress }: Props) {
           {burstKey > 0 && <Burst key={burstKey} />}
         </span>
       </div>
+      {isTracked(habit) && <DetailStrip habit={habit} log={log} suggestion={suggestion} onOpen={onDetail} />}
     </motion.li>
+  );
+}
+
+interface StripProps {
+  habit: Habit;
+  log?: HabitLog;
+  suggestion?: string;
+  onOpen: () => void;
+}
+
+/** Debajo del hábito: lo que anotaste, o la invitación a anotarlo. */
+function DetailStrip({ habit, log, suggestion, onOpen }: StripProps) {
+  const timer = useWorkoutTimer(habit.id);
+  let text: string;
+  if (timer.running) text = `Entrenando · ${clock(timer.seconds)}`;
+  else if (isWorkout(habit)) {
+    const w = log?.workout;
+    if (w) {
+      text = [
+        routineLabel(w.routine),
+        w.minutes && `${w.minutes} min`,
+        w.exercises.length && withUnit(w.exercises.length, 'ejercicios'),
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    } else if (log) text = 'Anotar qué entrenaste';
+    else text = `Toca ${suggestion ? routineLabel(suggestion).toLowerCase() : 'entrenar'}`;
+  } else {
+    const n = log ? amountOf(habit, log) : null;
+    if (log?.note) text = `“${log.note}”`;
+    else if (n !== null) text = `${formatQty(n)} de ${withUnit(habit.target!.value, habit.target!.unit)} · cambiar`;
+    else text = 'Anotar cuánto hiciste';
+  }
+  return (
+    <button type="button" className="habit-detail" onClick={onOpen} aria-label={`${habit.name}: ${text}`}>
+      {timer.running ? <Timer size={14} aria-hidden /> : <PenLine size={14} aria-hidden />}
+      <span>{text}</span>
+    </button>
   );
 }

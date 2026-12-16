@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Archive, ArrowLeft } from 'lucide-react';
+import { Archive, ArrowLeft, CalendarDays } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db } from '../../db/schema';
@@ -7,6 +7,7 @@ import { createHabit, setArchived, updateHabit, type HabitDraft } from '../../db
 import type { Categoria, Frequency, Habit, Weekday } from '../../db/types';
 import { WEEKDAY_NAME, WEEKDAY_SHORT } from '../../domain/dates';
 import { HABIT_ICONS, Icon } from '../../components/ui/Icon';
+import { isWorkout } from '../../domain/tracking';
 import { CATEGORIES, HABIT_COLORS, UNIT_SUGGESTIONS } from './constants';
 import './habits.css';
 
@@ -26,6 +27,7 @@ interface Form {
   minimum: string;
   after: string;
   category: Categoria;
+  workout: boolean;
 }
 
 const EMPTY: Form = {
@@ -41,6 +43,7 @@ const EMPTY: Form = {
   minimum: '',
   after: '',
   category: 'mente',
+  workout: false,
 };
 
 function toForm(h: Habit): Form {
@@ -57,6 +60,7 @@ function toForm(h: Habit): Form {
     minimum: h.minimum,
     after: (h.after ?? '').replace(/^Después de\s*/i, ''),
     category: h.category,
+    workout: isWorkout(h),
   };
 }
 
@@ -71,6 +75,7 @@ function toDraft(f: Form): HabitDraft {
     frequency,
     minimum: f.minimum.trim(),
     category: f.category,
+    tracking: f.workout ? 'workout' : 'simple',
   };
   if (f.hasTarget && value > 0) draft.target = { value, unit: f.targetUnit.trim() || 'veces' };
   if (f.after.trim()) draft.after = 'Después de ' + f.after.trim();
@@ -121,6 +126,11 @@ export function HabitEditor() {
       <Link to="/habitos" className="back-link">
         <ArrowLeft size={16} aria-hidden /> Hábitos
       </Link>
+      {id && (
+        <Link to={`/registro/${id}`} className="back-link" style={{ float: 'right' }}>
+          <CalendarDays size={16} aria-hidden /> Ver historial
+        </Link>
+      )}
       <h1 className="page-title">{id ? 'Editar hábito' : 'Nuevo hábito'}</h1>
 
       <form className="habit-form" onSubmit={save} noValidate>
@@ -245,6 +255,14 @@ export function HabitEditor() {
               </datalist>
             </div>
           )}
+        </fieldset>
+
+        <fieldset className="field">
+          <legend>Entrenamiento</legend>
+          <label className="switch-row">
+            <input type="checkbox" checked={form.workout} onChange={(e) => set('workout', e.target.checked)} />
+            <span>Anotar rutina, duración y ejercicios</span>
+          </label>
         </fieldset>
 
         <label className="field">

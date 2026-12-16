@@ -238,3 +238,33 @@
   font-size: 12px;
   color: var(--muted);
 }
+
+/* Sincronización y PIN */
+.sync-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  width: 100%;
+  max-width: 460px;
+  margin-top: 6px;
+}
+.pass-eye {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+.sync-code {
+  width: 100%;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  word-break: break-all;
+  resize: none;
+}
+.backup-status > svg {
+  flex: none;
+}

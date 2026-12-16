@@ -9,6 +9,10 @@ export interface Bar {
   value: number | null;
   future?: boolean;
   highlight?: boolean;
+  /** Texto al pasar el cursor; si falta, el porcentaje */
+  title?: string;
+  /** Cantidad escrita sobre la barra (solo con pocas barras) */
+  amount?: string;
 }
 
 /** Barras verticales que crecen al entrar en pantalla. */
@@ -26,7 +30,7 @@ export function BarTrend({ bars, height = 140 }: { bars: Bar[]; height?: number 
         <div
           key={b.key}
           className={'bar' + (b.future ? ' is-future' : '') + (b.highlight ? ' is-hl' : '')}
-          title={b.value === null ? b.label : `${b.label}: ${formatPercent(b.value)}`}
+          title={b.title ?? (b.value === null ? b.label : `${b.label}: ${formatPercent(b.value)}`)}
         >
           <div className="bar-track">
             <motion.div
@@ -35,6 +39,7 @@ export function BarTrend({ bars, height = 140 }: { bars: Bar[]; height?: number 
               animate={{ scaleY: inView ? (b.value ?? 0) : 0 }}
               transition={{ duration: 0.9, delay: i * (dense ? 0.012 : 0.05), ease: [0.22, 1, 0.36, 1] }}
             />
+            {!dense && b.amount && <span className="bar-amount">{b.amount}</span>}
           </div>
           <span className="bar-label">{showLabel(i) ? b.label : ''}</span>
         </div>

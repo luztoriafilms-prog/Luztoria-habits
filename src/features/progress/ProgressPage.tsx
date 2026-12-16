@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { db } from '../../db/schema';
-import type { Habit, ISODate, Weekday } from '../../db/types';
+import type { Habit, HabitLog, ISODate, Weekday } from '../../db/types';
 import { addDays, WEEKDAY_NAME, WEEKDAY_SHORT } from '../../domain/dates';
 import { formatInt, formatPercent } from '../../domain/format';
 import {
@@ -30,6 +30,9 @@ import { GoldHighlight } from '../../components/motion/GoldHighlight';
 import { Segmented } from '../../components/ui/Segmented';
 import { Icon } from '../../components/ui/Icon';
 import { useToday } from '../../hooks/useToday';
+import { isTracked, totals, unitOf, withUnit } from '../../domain/tracking';
+import '../today/today.css';
+import '../log/log.css';
 import { CATEGORY_LABEL } from '../habits/constants';
 import './progress.css';
 
@@ -47,10 +50,11 @@ export function ProgressPage() {
   const [anchor, setAnchor] = useState<ISODate>(today);
   const idx = useMemo(() => (logs ? indexLogs(logs) : null), [logs]);
 
-  if (!habits || !idx) return <div className="page" />;
+  if (!habits || !idx || !logs) return <div className="page" />;
   return (
     <Content
       habits={habits}
+      logs={logs}
       idx={idx}
       today={today}
       kind={kind}
@@ -66,6 +70,7 @@ export function ProgressPage() {
 
 interface ContentProps {
   habits: Habit[];
+  logs: HabitLog[];
   idx: LogIndex;
   today: ISODate;
   kind: PeriodKind;
@@ -74,7 +79,7 @@ interface ContentProps {
   setAnchor: (d: ISODate) => void;
 }
 
-function Content({ habits, idx, today, kind, setKind, anchor, setAnchor }: ContentProps) {
+function Content({ habits, logs, idx, today, kind, setKind, anchor, setAnchor }: ContentProps) {
   const [heatHabit, setHeatHabit] = useState<string>('todos');
   const period = periodOf(kind, anchor);
   const active = habits.filter((h) => !h.archived);
@@ -189,6 +194,36 @@ function Content({ habits, idx, today, kind, setKind, anchor, setAnchor }: Conte
           <BarTrend key={period.from + kind} bars={bars} />
         </div>
       </section>
+
+      {active.some(isTracked) && (
+        <section>
+          <h2 className="section-title">Cuánto llevás</h2>
+          <div className="qty-list">
+            {active.filter(isTracked).map((h) => {
+              const t = totals(h, logs, period.from, period.to);
+              return (
+                <Link
+                  key={h.id}
+                  to={`/registro/${h.id}`}
+                  className="qty-card card"
+                  style={{ '--habit': h.color } as React.CSSProperties}
+                >
+                  <span className="habit-icon" aria-hidden>
+                    <Icon name={h.icon} size={20} />
+                  </span>
+                  <span>
+                    <strong>{withUnit(t.total, unitOf(h))}</strong>
+                    <small>
+                      {h.name} · {withUnit(t.days, 'días')}
+                    </small>
+                  </span>
+                  <ChevronRight size={18} aria-hidden />
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <section>
         <h2 className="section-title">Por hábito</h2>

@@ -9,7 +9,15 @@ export interface BackupFile {
 }
 
 /** Ajustes que pertenecen a cada dispositivo y nunca viajan en el respaldo. */
-export const LOCAL_ONLY_SETTINGS = ['timer', 'lastBackupAt', 'backupSnoozedUntil', 'firstUseAt'];
+export const LOCAL_ONLY_SETTINGS = [
+  'timer',
+  'lastBackupAt',
+  'backupSnoozedUntil',
+  'firstUseAt',
+  'workoutTimer',
+  'sync',
+  'pin',
+];
 
 type Row = Record<string, unknown>;
 

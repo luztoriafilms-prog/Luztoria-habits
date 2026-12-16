@@ -89,3 +89,35 @@
   background: #16130a;
   box-shadow: none;
 }
+
+/* Calendario de cantidades: el número del día arriba y lo que hiciste abajo */
+.cal-cell {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  max-height: 58px;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 0 2px;
+  font-size: 10.5px;
+  line-height: 1.2;
+  color: var(--muted);
+}
+.cal-cell b {
+  align-self: center;
+  font-size: 14px;
+  font-weight: 650;
+}
+.cal-cell.lvl-full {
+  background: var(--gold-soft);
+  color: var(--text-2);
+}
+.cal-cell.lvl-full b {
+  color: var(--gold-bright);
+}
+.cal-cell.lvl-minimum {
+  border-color: var(--line-strong);
+}
+.cal-cell.lvl-minimum b {
+  color: var(--text);
+}

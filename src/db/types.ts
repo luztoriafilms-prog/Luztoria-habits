@@ -26,6 +26,8 @@ export interface Habit extends Synced {
   target?: { value: number; unit: string };
   minimum: string;
   after?: string;
+  /** 'workout': se anota rutina, duración y ejercicios. Sin valor: se deduce del ícono. */
+  tracking?: 'workout' | 'simple';
   category: Categoria;
   order: number;
   archived: 0 | 1;
@@ -35,11 +37,31 @@ export interface Habit extends Synced {
 
 export type LogLevel = 'full' | 'minimum';
 
+export interface Exercise {
+  name: string;
+  sets?: number;
+  reps?: number;
+  /** Peso en kg */
+  weight?: number;
+}
+
+export interface Workout {
+  /** id de ROUTINES */
+  routine: string;
+  /** ids de MUSCLES */
+  muscles: string[];
+  minutes?: number;
+  exercises: Exercise[];
+}
+
 export interface HabitLog extends Synced {
   habitId: string;
   date: ISODate;
   level: LogLevel;
+  /** Cantidad real en la unidad de la meta (páginas, minutos…) */
   value?: number;
+  note?: string;
+  workout?: Workout;
 }
 
 export interface JournalEntry extends Synced {

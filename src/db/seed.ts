@@ -18,7 +18,7 @@ function seedHabits(now: number): Habit[] {
       color: '#C9A227',
       identity: 'Soy alguien que lee todos los días',
       frequency: { kind: 'daily' },
-      target: { value: 20, unit: 'páginas' },
+      target: { value: 10, unit: 'páginas' },
       minimum: 'Leer 1 página',
       after: 'Después de servirme el café',
       category: 'mente',
@@ -31,8 +31,8 @@ function seedHabits(now: number): Habit[] {
       icon: 'dumbbell',
       color: '#D9822B',
       identity: 'Soy alguien que cuida su cuerpo',
-      frequency: { kind: 'days', days: [1, 3, 5] },
-      target: { value: 45, unit: 'minutos' },
+      frequency: { kind: 'days', days: [1, 2, 3, 4, 5] },
+      target: { value: 60, unit: 'minutos' },
       minimum: 'Ponerme la ropa y hacer 10 sentadillas',
       category: 'cuerpo',
       order: 1,
@@ -128,6 +128,19 @@ function seedSettings(now: number): Setting[] {
     s('haptics', true),
     s('seeded', true),
   ];
+}
+
+/**
+ * Pablo pidió 10 páginas por día y entrenar 5 veces por semana. Si el hábito de
+ * ejemplo sigue sin tocarse (updatedAt 0) se actualiza; si ya lo editó, se respeta.
+ */
+export async function refreshUntouchedSeeds(): Promise<void> {
+  await db.transaction('rw', db.habits, async () => {
+    for (const s of seedHabits(0).filter((h) => h.id === 'ejemplo-leer' || h.id === 'ejemplo-entrenar')) {
+      const cur = await db.habits.get(s.id);
+      if (cur && cur.updatedAt === 0) await db.habits.update(s.id, { target: s.target, frequency: s.frequency });
+    }
+  });
 }
 
 /** Carga los datos iniciales solo la primera vez. */
