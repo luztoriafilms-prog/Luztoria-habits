@@ -349,7 +349,7 @@
   justify-content: space-between;
 }
 .study-area-head button,
-.item-row button,
+.item-row > button,
 .chip-edit button {
   display: grid;
   place-items: center;
@@ -378,12 +378,19 @@
 }
 .item-row {
   display: grid;
-  grid-template-columns: 124px minmax(0, 1fr) 36px;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
   align-items: center;
   gap: 4px 8px;
 }
+.item-row .time-field {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
 .item-row small {
-  grid-column: 2;
+  grid-row: 3;
+  grid-column: 1 / -1;
 }
 .habit-card-log.is-logged {
   border-color: var(--ok);

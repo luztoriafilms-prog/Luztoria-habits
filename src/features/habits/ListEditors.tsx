@@ -1,3 +1,4 @@
+import { TimeField } from '../../components/ui/TimeField';
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import type { CheckItem, StudyArea } from '../../db/types';
@@ -84,7 +85,7 @@ export function ItemsEditor({ items, onChange }: { items: CheckItem[]; onChange:
     <div className="list-editor">
       {items.map((i) => (
         <div key={i.id} className="item-row">
-          <input type="time" value={i.time ?? ''} aria-label={`Hora de ${i.name}`} onChange={(e) => patch(i.id, { time: e.target.value || undefined })} />
+          <TimeField value={i.time} label={`Hora de ${i.name}`} onChange={(t) => patch(i.id, { time: t })} onClear={() => patch(i.id, { time: undefined })} />
           <input value={i.name} maxLength={50} aria-label="Nombre" onChange={(e) => patch(i.id, { name: e.target.value })} />
           <button type="button" aria-label={`Quitar ${i.name}`} onClick={() => onChange(items.filter((x) => x.id !== i.id))}>
             <X size={16} />

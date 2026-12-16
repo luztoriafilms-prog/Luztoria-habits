@@ -55,7 +55,7 @@ export function SchedulePage() {
               {own ? (
                 <Link to={`/habitos/${h.id}`}>Cambiar</Link>
               ) : (
-                <TimeField value={h.time} label={`Hora de ${h.name}`} onChange={(t) => void setHabitTime(h.id, t)} />
+                <TimeField value={h.time} label={`Hora de ${h.name}`} onChange={(t) => void setHabitTime(h.id, t)} onClear={() => void setHabitTime(h.id)} />
               )}
             </li>
           );

@@ -30,7 +30,7 @@ import '../journal/journal.css';
 import { VersionCard } from './VersionCard';
 import './settings.css';
 
-const dateFmt = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+const dateFmt = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true });
 
 export function SettingsPage() {
   const profile = useSetting<{ name: string }>('profile', { name: 'Pablo' });

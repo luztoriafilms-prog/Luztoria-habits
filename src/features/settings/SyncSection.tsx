@@ -15,7 +15,7 @@ import {
 } from '../../sync/engine';
 import { SyncError } from '../../sync/github';
 
-const timeFmt = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const timeFmt = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
 const MIN_PASS = 12;
 
 export function SyncSection() {

@@ -6,6 +6,7 @@ import { addDays, WEEKDAY_NAME, weekday } from '../../domain/dates';
 import { isOut, itemsOn } from '../../domain/gaps';
 import { bedtimeFor, checkedOf, formatHours, formatTime, sleepLevel, sleepMinutes } from '../../domain/tracking';
 import { Segmented } from '../../components/ui/Segmented';
+import { TimeField } from '../../components/ui/TimeField';
 import { HAPTIC, vibrate } from '../../hooks/haptics';
 import { useSetting } from '../../hooks/useSettings';
 import { Footer, type FormProps } from './LogFooter';
@@ -145,14 +146,14 @@ export function SleepForm(props: FormProps) {
         Noche del {WEEKDAY_NAME[weekday(addDays(date, -1))]} al {WEEKDAY_NAME[weekday(date)]}. Cuenta para el {WEEKDAY_NAME[weekday(date)]}, el día en que te levantás.
       </p>
       <div className="sleep-times">
-        <label className="field">
+        <div className="field">
           <span>Me acosté</span>
-          <input type="time" value={bed} onChange={(e) => setBed(e.target.value)} />
-        </label>
-        <label className="field">
+          <TimeField block value={bed} initial={plan.bed} label="Me acosté" onChange={setBed} />
+        </div>
+        <div className="field">
           <span>Me levanté</span>
-          <input type="time" value={wake} onChange={(e) => setWake(e.target.value)} />
-        </label>
+          <TimeField block value={wake} initial={plan.wake} label="Me levanté" onChange={setWake} />
+        </div>
       </div>
       <p className={'log-verdict lvl-' + (level ?? 'none')}>{verdict}</p>
       <label className="field">

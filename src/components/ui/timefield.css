@@ -4,8 +4,17 @@
   gap: 2px;
   flex: none;
 }
+.time-field.is-block {
+  display: flex;
+}
+.time-field.is-block .time-pick {
+  flex: 1;
+  min-height: 48px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 16px;
+}
 .time-pick {
-  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -13,6 +22,7 @@
   padding: 0 14px;
   border: 1px solid var(--gold);
   border-radius: 999px;
+  background: none;
   color: var(--gold);
   font-size: 14px;
   font-weight: 550;
@@ -24,23 +34,9 @@
   border-color: var(--line-strong);
   color: var(--text);
 }
-.time-pick.is-set svg {
+.time-pick svg {
+  flex: none;
   color: var(--gold);
-}
-.time-pick:focus-within {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
-}
-.time-field .time-pick input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  opacity: 0;
-  cursor: pointer;
 }
 .time-clear {
   display: grid;
@@ -51,4 +47,84 @@
   border: 0;
   background: none;
   color: var(--text-2);
+}
+
+.time-dialog {
+  width: min(340px, calc(100vw - 32px));
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+}
+.time-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.65);
+}
+.time-body {
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+}
+.time-body p {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 600;
+}
+.time-wheels {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.time-wheels b {
+  font-size: 26px;
+}
+.time-wheels select {
+  width: 76px;
+  height: 68px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 28px;
+  font-weight: 600;
+  text-align: center;
+  text-align-last: center;
+  appearance: none;
+  color-scheme: dark;
+}
+.time-wheels option {
+  font-size: 16px;
+}
+.time-half {
+  display: grid;
+  gap: 4px;
+  margin-left: 6px;
+}
+.time-half button {
+  width: 68px;
+  height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: none;
+  color: var(--text-2);
+  font-size: 15px;
+  font-weight: 600;
+}
+.time-half [aria-pressed='true'] {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: #16130a;
+}
+.time-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.time-actions .btn {
+  flex: 1;
+  justify-content: center;
+  padding: 0 8px;
 }

@@ -47,7 +47,7 @@ export function LogSheet(props: LogProps) {
       {!['sleep', 'checklist'].includes(trackingOf(habit)) && (
         <div className="sheet-time">
           <span>A qué hora lo hacés</span>
-          <TimeField value={habit.time} label={`Hora de ${habit.name}`} onChange={(t) => void setHabitTime(habit.id, t)} />
+          <TimeField value={habit.time} label={`Hora de ${habit.name}`} onChange={(t) => void setHabitTime(habit.id, t)} onClear={() => void setHabitTime(habit.id)} />
         </div>
       )}
       <Form {...props} log={data.log} logs={data.logs} />

@@ -4,6 +4,7 @@ import { setSetting } from '../../db/actions';
 import type { ISODate } from '../../db/types';
 import { addDays, DAY_CLOSES, livedDay, WEEKDAY_NAME, weekday } from '../../domain/dates';
 import { bedtimeFor, clockOf, formatTime } from '../../domain/tracking';
+import { TimeField } from '../../components/ui/TimeField';
 import { HAPTIC, vibrate } from '../../hooks/haptics';
 import { useSetting } from '../../hooks/useSettings';
 import { useNow } from '../../hooks/useToday';
@@ -47,17 +48,17 @@ export function Tonight({ date }: { date: ISODate }) {
       )}
       {(open || inBed) && (
         <div className="tonight-row">
-          <label className="field">
-            <input
-            type="time"
-            value={value}
-            aria-label="Hora en que me acuesto"
-            onChange={(e) => {
-              setEdit(e.target.value);
-              setError('');
-            }}
-          />
-          </label>
+          <div className="field">
+            <TimeField
+              block
+              value={value}
+              label="Me acuesto a las"
+              onChange={(v) => {
+                setEdit(v);
+                setError('');
+              }}
+            />
+          </div>
           {(!inBed || (edit && edit !== inBed)) && (
             <button type="button" className="btn" onClick={() => void save()}>
               {inBed ? 'Cambiar hora' : 'Me acuesto'}

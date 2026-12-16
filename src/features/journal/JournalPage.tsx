@@ -15,7 +15,7 @@ import { EMOTIONS, ENERGY_LABELS, MOODS } from './constants';
 import { MoodChart } from './MoodChart';
 import './journal.css';
 
-const timeFmt = new Intl.DateTimeFormat('es-CR', { hour: 'numeric', minute: '2-digit' });
+const timeFmt = new Intl.DateTimeFormat('es-CR', { hour: 'numeric', minute: '2-digit', hour12: true });
 
 type Draft = Omit<JournalEntry, 'date' | 'updatedAt'>;
 

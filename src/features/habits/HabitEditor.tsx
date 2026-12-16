@@ -223,7 +223,7 @@ export function HabitEditor() {
           ) : (
             <>
               <div>
-                <TimeField value={form.time} label="A qué hora lo hacés" onChange={(t) => set('time', t ?? '')} />
+                <TimeField value={form.time} label="A qué hora lo hacés" onChange={(t) => set('time', t)} onClear={() => set('time', '')} />
               </div>
               <small>
                 {form.tracking === 'checklist'
@@ -381,14 +381,10 @@ export function HabitEditor() {
                   ['wake', 'Levantarme'],
                 ] as const
               ).map(([k, label]) => (
-                <label className="field" key={k}>
+                <div className="field" key={k}>
                   <small>{label}</small>
-                  <input
-                    type="time"
-                    value={form.sleep[k]}
-                    onChange={(e) => e.target.value && set('sleep', { ...form.sleep, [k]: e.target.value })}
-                  />
-                </label>
+                  <TimeField block value={form.sleep[k]} label={label} onChange={(t) => set('sleep', { ...form.sleep, [k]: t })} />
+                </div>
               ))}
               <label className="field">
                 <small>Horas mínimas</small>
