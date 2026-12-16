@@ -1,0 +1,150 @@
+import { Check } from 'lucide-react';
+import { useState } from 'react';
+import { saveLog, setChecked } from '../../db/actions';
+import type { LogLevel } from '../../db/types';
+import { checkedOf, formatHours, formatTime, sleepLevel, sleepMinutes } from '../../domain/tracking';
+import { Segmented } from '../../components/ui/Segmented';
+import { HAPTIC, vibrate } from '../../hooks/haptics';
+import { useSetting } from '../../hooks/useSettings';
+import { Footer, type FormProps } from './LogFooter';
+
+const LEVELS: { value: LogLevel; label: string }[] = [
+  { value: 'full', label: 'Completo' },
+  { value: 'minimum', label: 'Lo mínimo' },
+];
+
+/** Hábito sin cantidad: hecho o mínimo, y una nota. */
+export function SimpleForm(props: FormProps) {
+  const { habit, date, log, onClose } = props;
+  const [level, setLevel] = useState<LogLevel>(log?.level ?? 'full');
+  const [note, setNote] = useState(log?.note ?? '');
+  return (
+    <form
+      className="log-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        await saveLog({ habitId: habit.id, date, level, ...(note.trim() ? { note: note.trim() } : {}) });
+        vibrate(level === 'full' ? HAPTIC.complete : HAPTIC.minimum);
+        onClose();
+      }}
+    >
+      <Segmented label="Nivel" options={LEVELS} value={level} onChange={setLevel} />
+      {habit.minimum && <p className="log-tip">Lo mínimo: {habit.minimum}</p>}
+      <label className="field">
+        <span>Nota (opcional)</span>
+        <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Cómo te fue…" maxLength={300} />
+      </label>
+      <Footer {...props} />
+    </form>
+  );
+}
+
+/** Lista del día: se guarda con cada toque. */
+export function ChecklistForm(props: FormProps) {
+  const { habit, date, log, onClose } = props;
+  const checked = checkedOf(habit, log);
+  const items = habit.items ?? [];
+  return (
+    <form
+      className="log-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+    >
+      <ul className="check-list">
+        {items.map((i) => {
+          const on = checked.includes(i.id);
+          return (
+            <li key={i.id}>
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={on}
+                onClick={() => {
+                  void setChecked(habit, date, on ? checked.filter((x) => x !== i.id) : [...checked, i.id]);
+                  vibrate(on ? HAPTIC.undo : HAPTIC.minimum);
+                }}
+              >
+                <span className="check-box">{on && <Check size={15} strokeWidth={2.8} />}</span>
+                <span>
+                  {i.name}
+                  {i.hint && <small>{i.hint}</small>}
+                </span>
+                {i.time && <b>{formatTime(i.time)}</b>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className={'log-verdict' + (checked.length === items.length ? ' is-full' : '')}>
+        {checked.length} de {items.length}
+      </p>
+      <Footer {...props} label="Listo" />
+    </form>
+  );
+}
+
+/** A qué hora te acostaste y te levantaste. `date` es el día en que te levantaste. */
+export function SleepForm(props: FormProps) {
+  const { habit, date, log, onClose } = props;
+  const plan = habit.sleep!;
+  const start = useSetting<number | null>('sleepStart', null);
+  // «Me voy a dormir» de anoche: solo si fue entre ayer a mediodía y hoy a mediodía.
+  const noon = new Date(`${date}T12:00:00`).getTime();
+  const tapped = start && start > noon - 86_400_000 && start < noon ? new Date(start) : null;
+  const tappedText = tapped ? `${String(tapped.getHours()).padStart(2, '0')}:${String(tapped.getMinutes()).padStart(2, '0')}` : '';
+  const [bedEdit, setBed] = useState(log?.sleep?.bed ?? '');
+  const bed = bedEdit || tappedText;
+  const [wake, setWake] = useState(log?.sleep?.wake ?? '');
+  const [note, setNote] = useState(log?.note ?? '');
+  const [error, setError] = useState('');
+
+  const ready = !!bed && !!wake;
+  const level = ready ? sleepLevel(plan, { bed, wake }) : null;
+  const verdict = !ready
+    ? `Meta: en la cama a las ${formatTime(plan.bed)}, ${formatTime(plan.latest)} a más tardar, y arriba a las ${formatTime(plan.wake)}.`
+    : `${formatHours(sleepMinutes({ bed, wake }))}. ` +
+      (level === 'full'
+        ? 'A la hora y con buen descanso.'
+        : level === 'minimum'
+          ? 'Cumpliste a medias: o la hora o las horas.'
+          : 'Tarde y pocas horas. Queda en rojo; esta noche es otra oportunidad.');
+
+  return (
+    <form
+      className="log-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!ready) return setError('Poné las dos horas.');
+        if (sleepMinutes({ bed, wake }) === 0) return setError('Las dos horas son iguales. Revisalas.');
+        await saveLog({ habitId: habit.id, date, level: level!, sleep: { bed, wake }, ...(note.trim() ? { note: note.trim() } : {}) });
+        vibrate(level === 'full' ? HAPTIC.complete : HAPTIC.minimum);
+        onClose();
+      }}
+      noValidate
+    >
+      <div className="sleep-times">
+        <label className="field">
+          <span>Me acosté</span>
+          <input type="time" value={bed} onChange={(e) => setBed(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>Me levanté</span>
+          <input type="time" value={wake} onChange={(e) => setWake(e.target.value)} />
+        </label>
+      </div>
+      <p className={'log-verdict lvl-' + (level ?? 'none')}>{verdict}</p>
+      <label className="field">
+        <span>Nota (opcional)</span>
+        <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Qué te ayudó o qué te desveló" maxLength={300} />
+      </label>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <Footer {...props} />
+    </form>
+  );
+}

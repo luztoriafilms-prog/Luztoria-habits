@@ -14,6 +14,7 @@ import {
   dayRate,
   habitRate,
   indexLogs,
+  previousSlice,
   periodOf,
   shiftPeriod,
   streakOf,
@@ -30,10 +31,11 @@ import { GoldHighlight } from '../../components/motion/GoldHighlight';
 import { Segmented } from '../../components/ui/Segmented';
 import { Icon } from '../../components/ui/Icon';
 import { useToday } from '../../hooks/useToday';
-import { isTracked, totals, unitOf, withUnit } from '../../domain/tracking';
+import { formatQty, isTracked, totals, trackingOf, unitOf, withUnit } from '../../domain/tracking';
 import '../today/today.css';
 import '../log/log.css';
 import { CATEGORY_LABEL } from '../habits/constants';
+import { Board, Growth, Result } from './Board';
 import './progress.css';
 
 const KINDS: { value: PeriodKind; label: string }[] = [
@@ -157,12 +159,6 @@ function Content({ habits, logs, idx, today, kind, setKind, anchor, setAnchor }:
             </dd>
           </div>
           <div>
-            <dt>Con versión mínima</dt>
-            <dd>
-              <CountUp value={total.minimum} />
-            </dd>
-          </div>
-          <div>
             <dt>Racha más larga hoy</dt>
             <dd>
               <CountUp value={topStreak?.streak.current ?? 0} /> <small>días</small>
@@ -170,6 +166,21 @@ function Content({ habits, logs, idx, today, kind, setKind, anchor, setAnchor }:
           </div>
         </dl>
       </section>
+
+      <Result habits={habits} idx={idx} period={period} today={today} />
+
+      <section>
+        <h2 className="section-title">Tus hábitos</h2>
+        {habits.length === 0 ? (
+          <p className="muted">
+            Todavía no tenés hábitos. <Link to="/habitos/nuevo">Creá el primero</Link>.
+          </p>
+        ) : (
+          <Board habits={habits} idx={idx} period={period} today={today} />
+        )}
+      </section>
+
+      <Growth habits={habits} idx={idx} period={period} today={today} />
 
       {/* Frases con palabras clave que se encienden al hacer scroll */}
       {(bestDay || firmest) && (
@@ -199,8 +210,14 @@ function Content({ habits, logs, idx, today, kind, setKind, anchor, setAnchor }:
         <section>
           <h2 className="section-title">Cuánto llevás</h2>
           <div className="qty-list">
-            {active.filter(isTracked).map((h) => {
+            {active.filter((h) => isTracked(h) && trackingOf(h) !== 'checklist').map((h) => {
               const t = totals(h, logs, period.from, period.to);
+              const prev = previousSlice(period, today);
+              const before = totals(h, logs, prev.from, prev.to);
+              if (!t.measured && !before.measured) return null;
+              const sleep = trackingOf(h) === 'sleep';
+              const value = sleep ? Math.round(t.average * 10) / 10 : t.total;
+              const diff = Math.round((value - (sleep ? before.average : before.total)) * 10) / 10;
               return (
                 <Link
                   key={h.id}
@@ -212,9 +229,19 @@ function Content({ habits, logs, idx, today, kind, setKind, anchor, setAnchor }:
                     <Icon name={h.icon} size={20} />
                   </span>
                   <span>
-                    <strong>{withUnit(t.total, unitOf(h))}</strong>
+                    <strong>
+                      {withUnit(value, unitOf(h))}
+                      {sleep && ' por noche'}
+                    </strong>
                     <small>
                       {h.name} · {withUnit(t.days, 'días')}
+                      {before.measured > 0 && t.measured > 0 && diff !== 0 && (
+                        <span className={diff > 0 ? 'tx-full' : 'tx-miss'}>
+                          {' '}
+                          · {diff > 0 ? '+' : '−'}
+                          {formatQty(Math.abs(diff))} que el periodo anterior
+                        </span>
+                      )}
                     </small>
                   </span>
                   <ChevronRight size={18} aria-hidden />
@@ -224,46 +251,6 @@ function Content({ habits, logs, idx, today, kind, setKind, anchor, setAnchor }:
           </div>
         </section>
       )}
-
-      <section>
-        <h2 className="section-title">Por hábito</h2>
-        {perHabit.length === 0 ? (
-          <p className="muted">
-            Todavía no tenés hábitos. <Link to="/habitos/nuevo">Creá el primero</Link>.
-          </p>
-        ) : (
-          <div className="rings-grid">
-            {perHabit.map(({ habit: h, rate }, i) => (
-              <motion.div
-                key={h.id}
-                className="ring-cell"
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: (i % 4) * 0.06 }}
-              >
-                <ProgressRing
-                  key={period.from + kind}
-                  value={rate.rate}
-                  size={88}
-                  stroke={6}
-                  color={h.color}
-                  label={`${h.name}: ${formatPercent(rate.rate)}`}
-                >
-                  <span style={{ color: h.color }}>
-                    <Icon name={h.icon} size={22} />
-                  </span>
-                </ProgressRing>
-                <span className="ring-name">{h.name}</span>
-                <span className="ring-cell-pct">
-                  {rate.scheduled ? formatPercent(rate.rate) : '—'}
-                  {rate.minimum > 0 && <small> · {rate.minimum} mín.</small>}
-                </span>
-              </motion.div>
-            ))}
-          </div>
-        )}
-      </section>
 
       {perHabit.length > 0 && (
         <section>

@@ -12,6 +12,28 @@ export function indexLogs(logs: HabitLog[]): LogIndex {
   return new Map(logs.map((l) => [`${l.habitId}|${l.date}`, l.level]));
 }
 
+/** Cuántas veces se hizo un hábito en la semana de `date`. */
+export function doneInWeek(h: Habit, idx: LogIndex, date: ISODate): number {
+  const monday = weekStart(date);
+  return dateRange(monday, addDays(monday, 6)).filter((d) => isDone(levelOf(idx, h.id, d))).length;
+}
+
+const isDone = (l: LogLevel | undefined) => l === 'full' || l === 'minimum';
+
+/**
+ * Hábito de «N veces por semana»: un día sin hacerlo es fallo solo si ya no
+ * quedaban días libres. Así la semana suma exactamente N − hechos fallos.
+ */
+export function weeklyDue(h: Habit, idx: LogIndex, date: ISODate): boolean {
+  if (h.frequency.kind !== 'weekly') return true;
+  const monday = weekStart(date);
+  const from = h.createdAt > monday ? h.createdAt : monday;
+  const week = dateRange(from, addDays(monday, 6));
+  const free = week.length - Math.min(h.frequency.times, week.length);
+  const skipped = week.filter((d) => d <= date && !isDone(levelOf(idx, h.id, d))).length;
+  return skipped > free;
+}
+
 const levelOf = (idx: LogIndex, habitId: string, date: ISODate) => idx.get(`${habitId}|${date}`);
 
 /* ------------------------------------------------------------------ */
@@ -32,11 +54,13 @@ export function counts(h: Habit, date: ISODate, today: ISODate): boolean {
  * Regla para hoy: si todavía no lo marcaste, hoy no cuenta como fallo
  * (el día no ha terminado). Si ya lo marcaste, sí suma.
  */
-function evaluated(idx: LogIndex, h: Habit, date: ISODate, today: ISODate): LogLevel | 'miss' | null {
+export function dayStatus(idx: LogIndex, h: Habit, date: ISODate, today: ISODate): 'full' | 'minimum' | 'miss' | null {
   if (!counts(h, date, today)) return null;
   const lvl = levelOf(idx, h.id, date);
+  if (lvl === 'fail') return 'miss';
   if (lvl) return lvl;
-  return date === today ? null : 'miss';
+  if (date === today || !weeklyDue(h, idx, date)) return null;
+  return 'miss';
 }
 
 /* ------------------------------------------------------------------ */
@@ -64,7 +88,7 @@ export function habitRate(h: Habit, idx: LogIndex, from: ISODate, to: ISODate, t
     minimum = 0;
   const end = to < today ? to : today;
   for (const d of dateRange(from, end)) {
-    const e = evaluated(idx, h, d, today);
+    const e = dayStatus(idx, h, d, today);
     if (!e) continue;
     scheduled++;
     if (e !== 'miss') {
@@ -116,13 +140,12 @@ export function dayRate(habits: Habit[], idx: LogIndex, date: ISODate, today: IS
     d = 0,
     m = 0;
   for (const h of habits) {
-    if (!counts(h, date, today)) continue;
-    const lvl = levelOf(idx, h.id, date);
-    if (!lvl && date === today) continue;
+    const e = dayStatus(idx, h, date, today);
+    if (!e) continue;
     s++;
-    if (lvl) {
+    if (e !== 'miss') {
       d++;
-      if (lvl === 'minimum') m++;
+      if (e === 'minimum') m++;
     }
   }
   return rateOf(s, d, m);
@@ -187,7 +210,7 @@ export function streakOf(h: Habit, idx: LogIndex, today: ISODate): Streak {
   const end = lastActiveDay(h, today);
   if (h.createdAt > end) return { current: 0, best: 0, atRisk: false };
   for (const d of dateRange(h.createdAt, end)) {
-    const e = evaluated(idx, h, d, today);
+    const e = dayStatus(idx, h, d, today);
     if (!e) continue;
     if (e === 'miss') {
       if (prevMiss) current = 0;
@@ -198,7 +221,7 @@ export function streakOf(h: Habit, idx: LogIndex, today: ISODate): Streak {
       if (current > best) best = current;
     }
   }
-  return { current, best, atRisk: prevMiss && current > 0 };
+  return { current, best, atRisk: prevMiss && current > 0 && h.frequency.kind !== 'weekly' };
 }
 
 /* ------------------------------------------------------------------ */
@@ -244,6 +267,18 @@ export function shiftPeriod(p: Period, dir: -1 | 1): Period {
   const d = fromISODate(p.from);
   if (p.kind === 'mes') return periodOf('mes', toISODate(new Date(d.getFullYear(), d.getMonth() + dir, 1)));
   return periodOf('año', `${d.getFullYear() + dir}-01-01`);
+}
+
+/**
+ * El periodo anterior, cortado a la misma altura: un martes se compara con
+ * lunes y martes de la semana pasada, no con la semana entera.
+ */
+export function previousSlice(p: Period, today: ISODate): { from: ISODate; to: ISODate } {
+  const prev = shiftPeriod(p, -1);
+  if (today >= p.to) return { from: prev.from, to: prev.to };
+  const days = dateRange(p.from, today < p.from ? p.from : today).length;
+  const cut = addDays(prev.from, days - 1);
+  return { from: prev.from, to: cut < prev.to ? cut : prev.to };
 }
 
 /** Puntos para la gráfica de tendencia: días (semana/mes) o meses (año). */

@@ -46,6 +46,14 @@ export async function removeLog(habitId: string, date: ISODate): Promise<void> {
   });
 }
 
+/** Marca o desmarca una cosa de la lista. Todo = completo, algo = mínimo, nada = sin marca. */
+export async function setChecked(habit: Habit, date: ISODate, ids: string[]): Promise<void> {
+  if (!ids.length) return removeLog(habit.id, date);
+  const prev = await db.habitLogs.get([habit.id, date]);
+  const all = (habit.items ?? []).every((i) => ids.includes(i.id));
+  await saveLog({ ...prev, habitId: habit.id, date, level: all ? 'full' : 'minimum', checked: ids });
+}
+
 export type HabitDraft = Omit<Habit, 'id' | 'order' | 'archived' | 'createdAt' | 'updatedAt'>;
 
 export async function createHabit(draft: HabitDraft): Promise<string> {

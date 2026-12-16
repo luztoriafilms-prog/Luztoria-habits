@@ -6,7 +6,33 @@ export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export type Categoria = 'cuerpo' | 'mente' | 'espiritu' | 'trabajo' | 'relaciones';
 
-export type Frequency = { kind: 'daily' } | { kind: 'days'; days: Weekday[] };
+export type Frequency = { kind: 'daily' } | { kind: 'days'; days: Weekday[] } | { kind: 'weekly'; times: number };
+
+/** Qué se anota al marcar un hábito. */
+export type Tracking = 'simple' | 'workout' | 'study' | 'checklist' | 'sleep';
+
+export interface StudyArea {
+  name: string;
+  topics: string[];
+}
+
+/** Cosa de una lista diaria (una pastilla, una aplicación…) */
+export interface CheckItem {
+  id: string;
+  name: string;
+  /** 'HH:MM' */
+  time?: string;
+  hint?: string;
+}
+
+/** Horas 'HH:MM' de la meta de sueño. */
+export interface SleepPlan {
+  bed: string;
+  /** Lo más tarde que vale */
+  latest: string;
+  wake: string;
+  minHours: number;
+}
 
 /**
  * Todo registro lleva `updatedAt` (ms). Sirve para fusionar respaldos entre
@@ -26,8 +52,11 @@ export interface Habit extends Synced {
   target?: { value: number; unit: string };
   minimum: string;
   after?: string;
-  /** 'workout': se anota rutina, duración y ejercicios. Sin valor: se deduce del ícono. */
-  tracking?: 'workout' | 'simple';
+  /** Sin valor: se deduce del ícono (hábitos viejos). */
+  tracking?: Tracking;
+  study?: StudyArea[];
+  items?: CheckItem[];
+  sleep?: SleepPlan;
   category: Categoria;
   order: number;
   archived: 0 | 1;
@@ -35,7 +64,16 @@ export interface Habit extends Synced {
   archivedAt?: ISODate;
 }
 
-export type LogLevel = 'full' | 'minimum';
+/** 'fail': se anotó, pero no alcanzó (una noche corta). Cuenta como no hecho. */
+export type LogLevel = 'full' | 'minimum' | 'fail';
+
+export interface StudySession {
+  id: string;
+  area: string;
+  topic: string;
+  minutes: number;
+  note?: string;
+}
 
 export interface Exercise {
   name: string;
@@ -62,6 +100,11 @@ export interface HabitLog extends Synced {
   value?: number;
   note?: string;
   workout?: Workout;
+  study?: StudySession[];
+  /** ids de CheckItem marcados */
+  checked?: string[];
+  /** Horas reales 'HH:MM' de la noche anterior a `date` */
+  sleep?: { bed: string; wake: string };
 }
 
 export interface JournalEntry extends Synced {

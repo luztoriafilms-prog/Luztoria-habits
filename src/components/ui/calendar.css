@@ -109,15 +109,23 @@
   font-weight: 650;
 }
 .cal-cell.lvl-full {
-  background: var(--gold-soft);
+  background: color-mix(in srgb, var(--ok) 24%, transparent);
   color: var(--text-2);
 }
 .cal-cell.lvl-full b {
-  color: var(--gold-bright);
+  color: #a5dcae;
 }
 .cal-cell.lvl-minimum {
-  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--mid) 22%, transparent);
+  color: var(--text-2);
 }
 .cal-cell.lvl-minimum b {
-  color: var(--text);
+  color: #f0d27a;
+}
+.cal-cell.lvl-miss {
+  background: color-mix(in srgb, var(--bad) 26%, transparent);
+  color: var(--text-2);
+}
+.cal-cell.lvl-miss b {
+  color: #eba49d;
 }

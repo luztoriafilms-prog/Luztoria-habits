@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db } from '../../db/schema';
 import type { Exercise, Habit, HabitLog, ISODate } from '../../db/types';
 import { dateRange, formatLongDate, toISODate, weekday } from '../../domain/dates';
-import { periodOf, shiftPeriod, type PeriodKind } from '../../domain/stats';
+import { dayStatus, indexLogs, periodOf, shiftPeriod, type PeriodKind } from '../../domain/stats';
 import {
   amountOf,
   formatQty,
@@ -14,8 +14,12 @@ import {
   muscleLabel,
   routineLabel,
   routineTimes,
+  studyBreakdown,
   totalReps,
   totals,
+  trackingOf,
+  formatTime,
+  checkedOf,
   unitOf,
   withUnit,
 } from '../../domain/tracking';
@@ -69,6 +73,8 @@ function Content({ habit, logs }: { habit: Habit; logs: HabitLog[] }) {
   const [anchor, setAnchor] = useState<ISODate>(today);
   const [open, setOpen] = useState<ISODate | null>(null);
   const workout = isWorkout(habit);
+  const kindOf = trackingOf(habit);
+  const sleep = kindOf === 'sleep';
   const tracked = isTracked(habit);
   const unit = unitOf(habit);
   const period = periodOf(kind, anchor);
@@ -106,12 +112,16 @@ function Content({ habit, logs }: { habit: Habit; logs: HabitLog[] }) {
 
   const cells = useMemo(() => {
     const m = new Map<ISODate, CalendarCell>();
+    const idx = indexLogs(logs);
+    // Días que tocaban y no se hicieron, en rojo.
+    if (habit.createdAt <= today)
+      for (const d of dateRange(habit.createdAt, today)) if (dayStatus(idx, habit, d, today) === 'miss') m.set(d, { text: '✕', level: 'miss' });
     for (const l of logs) {
-      const n = amountOf(habit, l);
-      m.set(l.date, { text: n === null ? '✓' : formatQty(n), level: l.level });
+      const n = tracked ? amountOf(habit, l) : null;
+      m.set(l.date, { text: n === null ? (l.level === 'fail' ? '✕' : '✓') : formatQty(n), level: l.level === 'fail' ? 'miss' : l.level });
     }
     return m;
-  }, [logs, habit]);
+  }, [logs, habit, today, tracked]);
 
   const days = logs
     .filter((l) => l.date >= period.from && l.date <= period.to)
@@ -161,20 +171,24 @@ function Content({ habit, logs }: { habit: Habit; logs: HabitLog[] }) {
       <section className="card reg-total">
         <p>
           <span className="reg-big">
-            <CountUp key={periodKey} value={tracked ? t.total : t.days} />
+            {sleep ? (
+              formatQty(Math.round(t.average * 10) / 10)
+            ) : (
+              <CountUp key={periodKey} value={tracked ? t.total : t.days} />
+            )}
           </span>
-          {tracked ? `${unit} en total` : 'días cumplidos'}
+          {sleep ? 'horas por noche, en promedio' : tracked ? `${unit} en total` : 'días cumplidos'}
         </p>
         <dl>
           <div>
-            <dt>{workout ? 'Entrenos' : 'Días'}</dt>
+            <dt>{workout ? 'Entrenos' : sleep ? 'Noches logradas' : 'Días'}</dt>
             <dd>{formatQty(t.days)}</dd>
           </div>
           <div>
             <dt>Con lo mínimo</dt>
             <dd>{formatQty(t.minimum)}</dd>
           </div>
-          {t.measured > 0 && (
+          {t.measured > 0 && !sleep && tracked && (
             <div>
               <dt>Promedio</dt>
               <dd>{formatQty(Math.round(t.average * 10) / 10)}</dd>
@@ -191,6 +205,8 @@ function Content({ habit, logs }: { habit: Habit; logs: HabitLog[] }) {
           </div>
         </section>
       )}
+
+      {kindOf === 'study' && <StudyTable logs={logs} from={period.from} to={period.to} />}
 
       {times.length > 0 && (
         <section>
@@ -210,9 +226,9 @@ function Content({ habit, logs }: { habit: Habit; logs: HabitLog[] }) {
 
       <section>
         <h2 className="section-title">Calendario</h2>
-        {tracked && <p className="section-note">Tocá un día para anotarlo o corregirlo.</p>}
+        {<p className="section-note">Tocá un día para anotarlo o corregirlo.</p>}
         <div className="card">
-          <MonthCalendar max={today} cells={cells} onSelect={(d) => tracked && setOpen(d)} />
+          <MonthCalendar max={today} cells={cells} onSelect={setOpen} />
         </div>
       </section>
 
@@ -227,15 +243,14 @@ function Content({ habit, logs }: { habit: Habit; logs: HabitLog[] }) {
               return (
                 <li key={l.date}>
                   <button
-                    className={'reg-day' + (l.level === 'full' ? ' is-full' : '')}
-                    disabled={!tracked}
+                    className={'reg-day' + ' lvl-' + l.level}
                     onClick={() => setOpen(l.date)}
                   >
                     <span>
                       {formatLongDate(l.date)}
-                      <LogDetail log={l} />
+                      <LogDetail log={l} habit={habit} />
                     </span>
-                    <b>{n !== null ? withUnit(n, unit) : l.level === 'full' ? 'Completo' : 'Mínimo'}</b>
+                    <b>{tracked && n !== null ? withUnit(n, unit) : l.level === 'full' ? 'Completo' : l.level === 'fail' ? 'No alcanzó' : 'Mínimo'}</b>
                   </button>
                 </li>
               );
@@ -249,11 +264,23 @@ function Content({ habit, logs }: { habit: Habit; logs: HabitLog[] }) {
   );
 }
 
-function LogDetail({ log }: { log: HabitLog }) {
+function LogDetail({ log, habit }: { log: HabitLog; habit: Habit }) {
   const w = log.workout;
   const reps = w ? totalReps(w.exercises) : 0;
+  const names = checkedOf(habit, log).map((id) => habit.items?.find((i) => i.id === id)?.name);
   return (
     <>
+      {log.study?.map((s) => (
+        <small key={s.id}>
+          {s.area}: {s.topic} · {formatQty(s.minutes)} min{s.note && ` · “${s.note}”`}
+        </small>
+      ))}
+      {log.sleep && (
+        <small>
+          De {formatTime(log.sleep.bed)} a {formatTime(log.sleep.wake)}
+        </small>
+      )}
+      {names.length > 0 && <small>{names.join(', ')}</small>}
       {w && (
         <small>
           {routineLabel(w.routine)}
@@ -268,5 +295,34 @@ function LogDetail({ log }: { log: HabitLog }) {
       )}
       {log.note && <small>“{log.note}”</small>}
     </>
+  );
+}
+
+/** Cuánto estudiaste de cada área y tema en el periodo. */
+function StudyTable({ logs, from, to }: { logs: HabitLog[]; from: ISODate; to: ISODate }) {
+  const areas = studyBreakdown(logs, from, to);
+  if (!areas.length) return null;
+  const max = areas[0].minutes;
+  return (
+    <section>
+      <h2 className="section-title">Por tema</h2>
+      <ul className="card study-table">
+        {areas.map((a) => (
+          <li key={a.name}>
+            <div>
+              <strong>{a.name}</strong>
+              <b>{withUnit(a.minutes, 'minutos')}</b>
+            </div>
+            <span className="study-bar" style={{ width: `${(a.minutes / max) * 100}%` }} aria-hidden />
+            {a.topics.map((t) => (
+              <div key={t.name} className="study-topic">
+                <span>{t.name}</span>
+                <span>{formatQty(t.minutes)} min</span>
+              </div>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

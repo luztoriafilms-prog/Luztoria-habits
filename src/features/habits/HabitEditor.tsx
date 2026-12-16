@@ -4,14 +4,22 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db } from '../../db/schema';
 import { createHabit, setArchived, updateHabit, type HabitDraft } from '../../db/actions';
-import type { Categoria, Frequency, Habit, Weekday } from '../../db/types';
+import type { Categoria, Frequency, Habit, SleepPlan, Tracking, Weekday } from '../../db/types';
 import { WEEKDAY_NAME, WEEKDAY_SHORT } from '../../domain/dates';
 import { HABIT_ICONS, Icon } from '../../components/ui/Icon';
-import { isWorkout } from '../../domain/tracking';
+import { itemsText, parseItems, parseStudy, studyText, trackingOf } from '../../domain/tracking';
 import { CATEGORIES, HABIT_COLORS, UNIT_SUGGESTIONS } from './constants';
+import '../journal/journal.css';
 import './habits.css';
 
 const PREFIX = 'Soy alguien que ';
+const TRACKINGS: { id: Tracking; label: string }[] = [
+  { id: 'simple', label: 'Normal' },
+  { id: 'study', label: 'Estudio' },
+  { id: 'workout', label: 'Entreno' },
+  { id: 'checklist', label: 'Lista con hora' },
+  { id: 'sleep', label: 'Sueño' },
+];
 const DAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 
 interface Form {
@@ -27,7 +35,12 @@ interface Form {
   minimum: string;
   after: string;
   category: Categoria;
-  workout: boolean;
+  tracking: Tracking;
+  studyText: string;
+  itemsText: string;
+  sleep: SleepPlan;
+  weekly: boolean;
+  times: number;
 }
 
 const EMPTY: Form = {
@@ -43,7 +56,12 @@ const EMPTY: Form = {
   minimum: '',
   after: '',
   category: 'mente',
-  workout: false,
+  tracking: 'simple',
+  studyText: '',
+  itemsText: '',
+  sleep: { bed: '22:00', latest: '22:30', wake: '05:30', minHours: 7 },
+  weekly: false,
+  times: 5,
 };
 
 function toForm(h: Habit): Form {
@@ -60,12 +78,17 @@ function toForm(h: Habit): Form {
     minimum: h.minimum,
     after: (h.after ?? '').replace(/^Después de\s*/i, ''),
     category: h.category,
-    workout: isWorkout(h),
+    tracking: trackingOf(h),
+    studyText: studyText(h.study),
+    itemsText: itemsText(h.items),
+    sleep: h.sleep ?? EMPTY.sleep,
+    weekly: h.frequency.kind === 'weekly',
+    times: h.frequency.kind === 'weekly' ? h.frequency.times : EMPTY.times,
   };
 }
 
 function toDraft(f: Form): HabitDraft {
-  const frequency: Frequency = f.daily ? { kind: 'daily' } : { kind: 'days', days: [...f.days].sort() };
+  const frequency: Frequency = f.weekly ? { kind: 'weekly', times: f.times } : f.daily ? { kind: 'daily' } : { kind: 'days', days: [...f.days].sort() };
   const value = Number(f.targetValue.replace(/\s/g, '').replace(',', '.'));
   const draft: HabitDraft = {
     name: f.name.trim(),
@@ -75,9 +98,12 @@ function toDraft(f: Form): HabitDraft {
     frequency,
     minimum: f.minimum.trim(),
     category: f.category,
-    tracking: f.workout ? 'workout' : 'simple',
+    tracking: f.tracking,
   };
   if (f.hasTarget && value > 0) draft.target = { value, unit: f.targetUnit.trim() || 'veces' };
+  if (f.tracking === 'study') draft.study = parseStudy(f.studyText);
+  if (f.tracking === 'checklist') draft.items = parseItems(f.itemsText);
+  if (f.tracking === 'sleep') draft.sleep = f.sleep;
   if (f.after.trim()) draft.after = 'Después de ' + f.after.trim();
   return draft;
 }
@@ -107,7 +133,9 @@ export function HabitEditor() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim()) return setError('Ponele un nombre al hábito.');
-    if (!form.daily && form.days.length === 0) return setError('Elegí al menos un día.');
+    if (form.tracking === 'study' && !parseStudy(form.studyText).length) return setError('Escribí al menos un área de estudio.');
+    if (form.tracking === 'checklist' && !parseItems(form.itemsText).length) return setError('Escribí al menos una cosa en la lista.');
+    if (!form.weekly && !form.daily && form.days.length === 0) return setError('Elegí al menos un día.');
     if (!form.minimum.trim()) return setError('Definí la versión mínima: lo que hacés en un mal día.');
     const draft = toDraft(form);
     if (id) await updateHabit(id, draft);
@@ -194,22 +222,45 @@ export function HabitEditor() {
           <div className="chips">
             <button
               type="button"
-              className={'chip' + (form.daily ? ' is-on' : '')}
-              aria-pressed={form.daily}
-              onClick={() => set('daily', true)}
+              className={'chip' + (!form.weekly && form.daily ? ' is-on' : '')}
+              aria-pressed={!form.weekly && form.daily}
+              onClick={() => setForm({ ...form, weekly: false, daily: true })}
             >
               Diaria
             </button>
             <button
               type="button"
-              className={'chip' + (!form.daily ? ' is-on' : '')}
-              aria-pressed={!form.daily}
-              onClick={() => set('daily', false)}
+              className={'chip' + (!form.weekly && !form.daily ? ' is-on' : '')}
+              aria-pressed={!form.weekly && !form.daily}
+              onClick={() => setForm({ ...form, weekly: false, daily: false })}
             >
               Días específicos
             </button>
+            <button
+              type="button"
+              className={'chip' + (form.weekly ? ' is-on' : '')}
+              aria-pressed={form.weekly}
+              onClick={() => set('weekly', true)}
+            >
+              Veces por semana
+            </button>
           </div>
-          {!form.daily && (
+          {form.weekly && (
+            <div className="days" role="group" aria-label="Veces por semana">
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <button
+                  type="button"
+                  key={n}
+                  className={'day' + (form.times === n ? ' is-on' : '')}
+                  aria-pressed={form.times === n}
+                  onClick={() => set('times', n)}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          )}
+          {!form.weekly && !form.daily && (
             <div className="days">
               {DAYS.map((d) => (
                 <button
@@ -258,11 +309,77 @@ export function HabitEditor() {
         </fieldset>
 
         <fieldset className="field">
-          <legend>Entrenamiento</legend>
-          <label className="switch-row">
-            <input type="checkbox" checked={form.workout} onChange={(e) => set('workout', e.target.checked)} />
-            <span>Anotar rutina, duración y ejercicios</span>
-          </label>
+          <legend>Qué querés anotar</legend>
+          <div className="chips">
+            {TRACKINGS.map((t) => (
+              <button
+                type="button"
+                key={t.id}
+                className={'chip' + (form.tracking === t.id ? ' is-on' : '')}
+                aria-pressed={form.tracking === t.id}
+                onClick={() => set('tracking', t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          {form.tracking === 'study' && (
+            <>
+              <textarea
+                className="j-input editor-area"
+                rows={5}
+                value={form.studyText}
+                onChange={(e) => set('studyText', e.target.value)}
+                placeholder="DaVinci Resolve: Curso, YouTube, Práctica"
+                aria-label="Áreas y temas"
+              />
+              <small>Un área por línea, dos puntos, y los temas separados por coma.</small>
+            </>
+          )}
+          {form.tracking === 'checklist' && (
+            <>
+              <textarea
+                className="j-input editor-area"
+                rows={6}
+                value={form.itemsText}
+                onChange={(e) => set('itemsText', e.target.value)}
+                placeholder="07:00 Vitamina C (con el desayuno)"
+                aria-label="Lista"
+              />
+              <small>Una por línea: la hora en formato de 24 horas, el nombre y, si querés, una nota entre paréntesis.</small>
+            </>
+          )}
+          {form.tracking === 'sleep' && (
+            <div className="sleep-edit">
+              {(
+                [
+                  ['bed', 'Acostarme'],
+                  ['latest', 'A más tardar'],
+                  ['wake', 'Levantarme'],
+                ] as const
+              ).map(([k, label]) => (
+                <label className="field" key={k}>
+                  <small>{label}</small>
+                  <input
+                    type="time"
+                    value={form.sleep[k]}
+                    onChange={(e) => e.target.value && set('sleep', { ...form.sleep, [k]: e.target.value })}
+                  />
+                </label>
+              ))}
+              <label className="field">
+                <small>Horas mínimas</small>
+                <input
+                  type="number"
+                  min={4}
+                  max={10}
+                  step={0.5}
+                  value={form.sleep.minHours}
+                  onChange={(e) => set('sleep', { ...form.sleep, minHours: Number(e.target.value) || 7 })}
+                />
+              </label>
+            </div>
+          )}
         </fieldset>
 
         <label className="field">

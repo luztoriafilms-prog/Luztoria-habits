@@ -8,6 +8,7 @@ import './styles/global.css';
 import App from './App';
 import { ensureSeeded, refreshUntouchedSeeds } from './db/seed';
 import { db } from './db/schema';
+import { addPack } from './db/pack';
 import { setSetting } from './db/actions';
 import { startSync } from './sync/engine';
 import { LockGate } from './lock/LockGate';
@@ -19,6 +20,7 @@ navigator.storage?.persist?.().catch(() => {});
 ensureSeeded()
   .then(async () => {
     await refreshUntouchedSeeds();
+    await addPack();
     // Para el primer recordatorio de respaldo
     if (!(await db.settings.get('firstUseAt'))) await setSetting('firstUseAt', Date.now());
   })

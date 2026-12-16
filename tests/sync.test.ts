@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db, TABLES } from '../src/db/schema';
 import { ensureSeeded } from '../src/db/seed';
+import { PACK } from '../src/db/pack';
 import { saveLog, toggleLog } from '../src/db/actions';
 import { buildBackup } from '../src/db/backup';
 import { deriveKey, fromB64, newSalt, open, seal, toB64 } from '../src/sync/crypto';
@@ -92,7 +93,7 @@ describe('sincronización entre celular y compu', () => {
     await syncOnce(await cfg());
     expect(await db.habitLogs.get(['ejemplo-leer', '2026-12-15'])).toBeUndefined();
     expect(await db.habitLogs.get(['ejemplo-meditar', '2026-12-15'])).toBeTruthy();
-    expect(await db.habits.count()).toBe(5);
+    expect(await db.habits.count()).toBe(5 + PACK.length);
 
     const puts = gh.puts;
     await load(celu);

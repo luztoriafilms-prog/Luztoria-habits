@@ -3,7 +3,8 @@ import type { Tombstone } from '../db/types';
 /** Formato del archivo de respaldo. */
 export interface BackupFile {
   app: 'luztoria';
-  version: 1;
+  /** 2: estudio, sueño, listas y metas semanales. Las versiones viejas de la app la rechazan. */
+  version: 1 | 2;
   exportedAt: number;
   tables: Record<string, Record<string, unknown>[]>;
 }
@@ -42,7 +43,7 @@ export function rowKey(table: string, row: Row): string {
 export function isBackupFile(x: unknown): x is BackupFile {
   if (!x || typeof x !== 'object') return false;
   const b = x as Partial<BackupFile>;
-  return b.app === 'luztoria' && b.version === 1 && !!b.tables && typeof b.tables === 'object';
+  return b.app === 'luztoria' && (b.version === 1 || b.version === 2) && !!b.tables && typeof b.tables === 'object';
 }
 
 export interface MergePlan {

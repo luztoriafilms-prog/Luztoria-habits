@@ -6,7 +6,7 @@ import './calendar.css';
 
 export interface CalendarCell {
   text: string;
-  level: 'full' | 'minimum';
+  level: 'full' | 'minimum' | 'miss';
 }
 
 interface Props {

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Plus, Timer, X, Zap } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Plus, Save, Timer, X, Zap } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -9,10 +9,13 @@ import { addDays, formatLongDate } from '../../domain/dates';
 import { formatInt } from '../../domain/format';
 import { Icon } from '../../components/ui/Icon';
 import { MonthCalendar } from '../../components/ui/MonthCalendar';
+import { HAPTIC, vibrate } from '../../hooks/haptics';
 import { useToday } from '../../hooks/useToday';
 import { EMOTIONS, ENERGY_LABELS, MOODS } from './constants';
 import { MoodChart } from './MoodChart';
 import './journal.css';
+
+const timeFmt = new Intl.DateTimeFormat('es-CR', { hour: 'numeric', minute: '2-digit' });
 
 type Draft = Omit<JournalEntry, 'date' | 'updatedAt'>;
 
@@ -111,6 +114,7 @@ export function JournalPage() {
 function EntryEditor({ date }: { date: string }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saved, setSaved] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const latest = useRef<Draft | null>(null);
 
@@ -124,7 +128,12 @@ function EntryEditor({ date }: { date: string }) {
 
   const persist = async (d: Draft) => {
     if (isEmpty(d)) {
-      await db.journal.delete(date);
+      await db.transaction('rw', [db.journal, db.tombstones], async () => {
+        if (!(await db.journal.get(date))) return;
+        await db.journal.delete(date);
+        // Para que al sincronizar no vuelva desde el otro dispositivo.
+        await db.tombstones.put({ id: `journal|${date}`, table: 'journal', key: date, deletedAt: Date.now() });
+      });
     } else {
       await db.journal.put({ ...d, date, updatedAt: Date.now() });
     }
@@ -149,11 +158,22 @@ function EntryEditor({ date }: { date: string }) {
     setDraft(next);
     latest.current = next;
     setSaved('saving');
+    setSavedAt(null);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
       timer.current = undefined;
       void persist(next);
     }, 500);
+  };
+
+  /** Botón: guarda ya mismo, sin esperar el guardado automático. */
+  const saveNow = async () => {
+    if (!draft) return;
+    window.clearTimeout(timer.current);
+    timer.current = undefined;
+    await persist(draft);
+    setSavedAt(new Date());
+    vibrate(HAPTIC.complete);
   };
 
   const habits = useLiveQuery(() => db.habits.toArray(), []);
@@ -168,7 +188,7 @@ function EntryEditor({ date }: { date: string }) {
 
   const done = (logs ?? [])
     .map((l) => ({ log: l, habit: habits?.find((h) => h.id === l.habitId) }))
-    .filter((x) => x.habit);
+    .filter((x) => x.habit && x.log.level !== 'fail');
 
   const addActivity = () => {
     const t = newActivity.trim();
@@ -369,6 +389,18 @@ function EntryEditor({ date }: { date: string }) {
           placeholder="Lo que quieras escribir…"
         />
       </section>
+
+      <div className={'j-save' + (savedAt ? ' is-done' : '')}>
+        <button type="button" className="btn btn-gold" disabled={isEmpty(draft)} onClick={() => void saveNow()}>
+          {savedAt ? <Check size={17} aria-hidden /> : <Save size={17} aria-hidden />}
+          {savedAt ? 'Día guardado' : 'Guardar mi día'}
+        </button>
+        <p role="status">
+          {savedAt
+            ? `Guardado: ${timeFmt.format(savedAt)} Podés volver cuando querás.`
+            : 'También se guarda solo mientras escribís.'}
+        </p>
+      </div>
     </motion.div>
   );
 }

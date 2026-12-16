@@ -2,6 +2,7 @@ import Dexie from 'dexie';
 import { useSyncExternalStore } from 'react';
 import { db, TABLES } from '../db/schema';
 import { getSetting, setSetting } from '../db/actions';
+import { addPack } from '../db/pack';
 import { buildBackup, mergeBackup } from '../db/backup';
 import { isBackupFile, planMerge, type BackupFile } from '../domain/backup';
 import { cleanPassphrase, deriveKey, isSealed, newSalt, open, seal, type Sealed } from './crypto';
@@ -74,6 +75,7 @@ export async function syncOnce(cfg: SyncConfig): Promise<void> {
     else if (remote !== 'same') {
       const cloud = await unseal(remote.json, cfg.key);
       await mergeBackup(cloud);
+      await addPack();
       known = { sha: remote.sha, tables: cloud.tables };
     }
     const local = await buildBackup();

@@ -1,45 +1,44 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { CalendarDays, Minus, Plus, Timer, Trash2 } from 'lucide-react';
+import { Minus, Plus, Timer, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { db } from '../../db/schema';
-import { removeLog, saveLog } from '../../db/actions';
-import type { Exercise, Habit, HabitLog, ISODate, LogLevel } from '../../db/types';
+import { saveLog } from '../../db/actions';
+import type { Exercise, LogLevel } from '../../db/types';
 import { formatLongDate } from '../../domain/dates';
 import { parseMoney } from '../../domain/format';
 import {
   amountOf,
   formatQty,
-  isWorkout,
   minimumAmount,
   MUSCLES,
   nextRoutine,
   ROUTINES,
   totalReps,
+  trackingOf,
   withUnit,
 } from '../../domain/tracking';
 import { Segmented } from '../../components/ui/Segmented';
 import { Sheet } from '../../components/ui/Sheet';
 import { HAPTIC, vibrate } from '../../hooks/haptics';
+import { Footer, type FormProps, type LogProps } from './LogFooter';
+import { ChecklistForm, SimpleForm, SleepForm } from './MoreForms';
+import { StudyForm } from './StudyForm';
 import { clock, useWorkoutTimer } from './useWorkoutTimer';
 import '../habits/habits.css';
 import './log.css';
 
-interface Props {
-  habit: Habit;
-  date: ISODate;
-  onClose: () => void;
-}
 
 /** Hoja para anotar qué se hizo un día: cuántas páginas, o qué entreno y cuánto duró. */
-export function LogSheet(props: Props) {
+export function LogSheet(props: LogProps) {
   const { habit, date } = props;
   const data = useLiveQuery(async () => {
     const logs = await db.habitLogs.where('habitId').equals(habit.id).toArray();
     return { logs, log: logs.find((l) => l.date === date) };
   }, [habit.id, date]);
   if (!data) return null;
-  const Form = isWorkout(habit) ? WorkoutForm : AmountForm;
+  const Form = { simple: habit.target ? AmountForm : SimpleForm, workout: WorkoutForm, study: StudyForm, checklist: ChecklistForm, sleep: SleepForm }[
+    trackingOf(habit)
+  ];
   return (
     <Sheet title={habit.name} eyebrow={formatLongDate(date)} onClose={props.onClose}>
       <Form {...props} log={data.log} logs={data.logs} />
@@ -47,50 +46,12 @@ export function LogSheet(props: Props) {
   );
 }
 
-type FormProps = Props & { log?: HabitLog; logs: HabitLog[] };
 
 const toNumber = (s: string): number | null => {
   const n = parseMoney(s);
   return n === null ? null : n / 100;
 };
 const asText = (n: number | null | undefined) => (n === null || n === undefined ? '' : formatQty(n));
-
-function Footer({ habit, date, log, onClose, label = 'Guardar' }: Props & { log?: HabitLog; label?: string }) {
-  const navigate = useNavigate();
-  return (
-    <>
-      <div className="form-actions">
-        <button type="submit" className="btn btn-gold">
-          {label}
-        </button>
-        {log && (
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={async () => {
-              if ((log.workout || log.note) && !confirm('¿Borrar lo que anotaste este día?')) return;
-              await removeLog(habit.id, date);
-              vibrate(HAPTIC.undo);
-              onClose();
-            }}
-          >
-            <Trash2 size={16} aria-hidden /> Quitar marca
-          </button>
-        )}
-      </div>
-      <button
-        type="button"
-        className="log-link"
-        onClick={() => {
-          onClose();
-          navigate(`/registro/${habit.id}`);
-        }}
-      >
-        <CalendarDays size={15} aria-hidden /> Ver historial y totales
-      </button>
-    </>
-  );
-}
 
 /* ---------- Páginas, minutos, vasos… ---------- */
 

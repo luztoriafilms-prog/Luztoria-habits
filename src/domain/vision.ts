@@ -10,7 +10,7 @@ export function goalProgress(goal: Goal, logs: HabitLog[]): { value: number; cur
     return { value, current: m.current, target: m.target };
   }
   const prefix = `${goal.year}-`;
-  const current = logs.filter((l) => l.habitId === m.habitId && l.date.startsWith(prefix)).length;
+  const current = logs.filter((l) => l.habitId === m.habitId && l.level !== 'fail' && l.date.startsWith(prefix)).length;
   return { value: m.target > 0 ? Math.min(1, current / m.target) : 0, current, target: m.target };
 }
 

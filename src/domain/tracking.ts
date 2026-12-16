@@ -1,4 +1,4 @@
-import type { Exercise, Habit, HabitLog, ISODate } from '../db/types';
+import type { CheckItem, Exercise, Habit, HabitLog, ISODate, LogLevel, SleepPlan, StudyArea, StudySession, Tracking } from '../db/types';
 import { formatInt, formatNumber } from './format';
 
 /* ---------- Rutina de entreno ---------- */
@@ -50,10 +50,18 @@ export const totalReps = (exercises: Exercise[]) => exercises.reduce((s, e) => s
 
 /* ---------- Cantidades ---------- */
 
-export const isWorkout = (h: Pick<Habit, 'tracking' | 'icon'>) => (h.tracking ? h.tracking === 'workout' : h.icon === 'dumbbell');
+export const trackingOf = (h: Pick<Habit, 'tracking' | 'icon'>): Tracking =>
+  h.tracking ?? (h.icon === 'dumbbell' ? 'workout' : 'simple');
+export const isWorkout = (h: Pick<Habit, 'tracking' | 'icon'>) => trackingOf(h) === 'workout';
 /** ¿Se le puede anotar una cantidad o un entreno? */
-export const isTracked = (h: Habit) => isWorkout(h) || !!h.target;
-export const unitOf = (h: Habit) => (isWorkout(h) ? 'minutos' : (h.target?.unit ?? 'veces'));
+export const isTracked = (h: Habit) => trackingOf(h) !== 'simple' || !!h.target;
+export function unitOf(h: Habit): string {
+  const k = trackingOf(h);
+  if (k === 'workout' || k === 'study') return 'minutos';
+  if (k === 'sleep') return 'horas';
+  if (k === 'checklist') return 'marcadas';
+  return h.target?.unit ?? 'veces';
+}
 
 export function formatQty(n: number): string {
   return Number.isInteger(n) ? formatInt(n) : formatNumber(n, Number.isInteger(n * 10) ? 1 : 2);
@@ -70,13 +78,22 @@ export function withUnit(n: number, unit: string): string {
  * cantidad vale la meta (salvo entrenos: ahí no se inventa la duración).
  */
 export function amountOf(h: Habit, log: HabitLog): number | null {
-  if (isWorkout(h)) return log.workout?.minutes ?? null;
+  switch (trackingOf(h)) {
+    case 'workout':
+      return log.workout?.minutes ?? null;
+    case 'study':
+      return log.study ? studyMinutes(log.study) : null;
+    case 'sleep':
+      return log.sleep ? Math.round(sleepMinutes(log.sleep) / 6) / 10 : null;
+    case 'checklist':
+      return checkedOf(h, log).length;
+  }
   return log.value ?? (log.level === 'full' && h.target ? h.target.value : null);
 }
 
 /** ¿Hay algo anotado que se perdería al desmarcar con un toque? */
 export function hasDetail(h: Habit, log: HabitLog): boolean {
-  return !!log.workout || !!log.note || (log.value !== undefined && log.value !== h.target?.value);
+  return !!log.workout || !!log.study?.length || !!log.sleep || !!log.note || (log.value !== undefined && log.value !== h.target?.value);
 }
 
 /** Cantidad sugerida por el texto de la versión mínima: "Leer 1 página" → 1 */
@@ -101,7 +118,8 @@ export function totals(h: Habit, logs: HabitLog[], from: ISODate, to: ISODate): 
   const t: Totals = { total: 0, days: 0, minimum: 0, measured: 0, average: 0 };
   for (const l of logs) {
     if (l.habitId !== h.id || l.date < from || l.date > to) continue;
-    t.days++;
+    // Una noche mala no es un día logrado, pero sí cuenta en el promedio de horas.
+    if (l.level !== 'fail') t.days++;
     if (l.level === 'minimum') t.minimum++;
     const n = amountOf(h, l);
     if (n === null) continue;
@@ -110,6 +128,110 @@ export function totals(h: Habit, logs: HabitLog[], from: ISODate, to: ISODate): 
   }
   t.average = t.measured ? t.total / t.measured : 0;
   return t;
+}
+
+/* ---------- Estudio ---------- */
+
+export const studyMinutes = (s: StudySession[]) => s.reduce((a, x) => a + x.minutes, 0);
+
+/** Minutos por área y tema entre dos fechas, de mayor a menor. */
+export function studyBreakdown(logs: HabitLog[], from: ISODate, to: ISODate) {
+  const areas = new Map<string, Map<string, number>>();
+  for (const l of logs) {
+    if (l.date < from || l.date > to) continue;
+    for (const s of l.study ?? []) {
+      const topics = areas.get(s.area) ?? new Map<string, number>();
+      topics.set(s.topic, (topics.get(s.topic) ?? 0) + s.minutes);
+      areas.set(s.area, topics);
+    }
+  }
+  const desc = (a: { minutes: number }, b: { minutes: number }) => b.minutes - a.minutes;
+  return [...areas]
+    .map(([name, t]) => {
+      const topics = [...t].map(([topic, minutes]) => ({ name: topic, minutes })).sort(desc);
+      return { name, minutes: topics.reduce((a, x) => a + x.minutes, 0), topics };
+    })
+    .sort(desc);
+}
+
+/** "DaVinci: Curso A, Curso B", un área por línea */
+export function parseStudy(text: string): StudyArea[] {
+  return text
+    .split('\n')
+    .map((line) => {
+      const [name, ...rest] = line.split(':');
+      const topics = rest.join(':').split(',').map((x) => x.trim()).filter(Boolean);
+      return { name: name.trim(), topics: [...new Set(topics)] };
+    })
+    .filter((a) => a.name);
+}
+export const studyText = (areas: StudyArea[] = []) => areas.map((a) => `${a.name}: ${a.topics.join(', ')}`).join('\n');
+
+/* ---------- Listas con hora ---------- */
+
+const slug = (s: string) =>
+  s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** "07:00 Vitamina C (con el desayuno)", una por línea */
+export function parseItems(text: string): CheckItem[] {
+  const seen = new Set<string>();
+  return text
+    .split('\n')
+    .map((line) => line.trim().match(/^(?:(\d{1,2}):(\d{2})\s+)?(.+?)(?:\s*\(([^)]*)\))?$/))
+    .filter((m) => !!m)
+    .map((m) => {
+      const item: CheckItem = { id: slug(m[3]), name: m[3] };
+      if (m[1] && Number(m[1]) < 24 && Number(m[2]) < 60) item.time = `${m[1].padStart(2, '0')}:${m[2]}`;
+      if (m[4]) item.hint = m[4];
+      // Dos veces lo mismo en el día: la hora las distingue.
+      if (seen.has(item.id)) item.id += `-${(item.time ?? String(seen.size)).replace(':', '')}`;
+      seen.add(item.id);
+      return item;
+    });
+}
+export const itemsText = (items: CheckItem[] = []) =>
+  items.map((i) => `${i.time ? i.time + ' ' : ''}${i.name}${i.hint ? ` (${i.hint})` : ''}`).join('\n');
+
+/** Lo marcado que sigue en la lista. Un día completo sin detalle vale todo. */
+export function checkedOf(h: Habit, log?: HabitLog): string[] {
+  const ids = (h.items ?? []).map((i) => i.id);
+  if (!log) return [];
+  if (!log.checked) return log.level === 'full' ? ids : [];
+  return ids.filter((id) => log.checked!.includes(id));
+}
+
+/** "07:00" → "7:00 a. m." */
+export function formatTime(t: string): string {
+  const [h, m] = t.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+}
+
+/* ---------- Sueño ---------- */
+
+const mins = (t: string) => {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+};
+/** Hora de acostarse en minutos seguidos: la madrugada va después de la noche. */
+const bedMins = (t: string) => (mins(t) < 15 * 60 ? mins(t) + 1440 : mins(t));
+
+export function sleepMinutes(s: { bed: string; wake: string }): number {
+  return (mins(s.wake) - mins(s.bed) + 1440) % 1440;
+}
+export function formatHours(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+/**
+ * Verde: a la hora y suficientes horas. Amarillo: solo una de las dos.
+ * Rojo: ninguna.
+ */
+export function sleepLevel(plan: SleepPlan, s: { bed: string; wake: string }): LogLevel {
+  const onTime = bedMins(s.bed) <= bedMins(plan.latest);
+  const enough = sleepMinutes(s) >= plan.minHours * 60;
+  return onTime && enough ? 'full' : onTime || enough ? 'minimum' : 'fail';
 }
 
 /** Cuánto te demora cada rutina, en promedio. */

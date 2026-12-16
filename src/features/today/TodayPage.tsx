@@ -4,9 +4,9 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { db } from '../../db/schema';
-import { toggleLog } from '../../db/actions';
+import { removeLog, setChecked, toggleLog } from '../../db/actions';
 import type { Habit, LogLevel } from '../../db/types';
-import { formatLongDate, greeting, today } from '../../domain/dates';
+import { addDays, formatLongDate, greeting, today, weekStart } from '../../domain/dates';
 import { dayProgress, habitsForDay } from '../../domain/schedule';
 import { ProgressRing } from '../../components/charts/ProgressRing';
 import { CountUp } from '../../components/motion/CountUp';
@@ -14,19 +14,28 @@ import { useProfileName } from '../../hooks/useSettings';
 import { useNow } from '../../hooks/useToday';
 import { Logo } from '../../components/brand/Logo';
 import { HAPTIC, vibrate } from '../../hooks/haptics';
-import { hasDetail, isTracked, isWorkout, nextRoutine } from '../../domain/tracking';
+import { doneInWeek, indexLogs, weeklyDue } from '../../domain/stats';
+import { checkedOf, hasDetail, isTracked, isWorkout, nextRoutine, trackingOf } from '../../domain/tracking';
 import { LogSheet } from '../log/LogSheet';
 import { HabitRow } from './HabitRow';
 import { VisionStrip } from './VisionStrip';
+import { BedtimeNudge } from './BedtimeNudge';
 import { Nudges } from './Nudges';
 import './today.css';
+
+const weekText = (done: number, times: number) =>
+  done >= times ? `Meta de la semana cumplida (${done} de ${times})` : `${done} de ${times} esta semana`;
 
 export function TodayPage() {
   const now = useNow();
   const date = today(now);
   const name = useProfileName();
   const habits = useLiveQuery(() => db.habits.where('archived').equals(0).toArray(), []);
-  const logs = useLiveQuery(() => db.habitLogs.where('date').equals(date).toArray(), [date]);
+  const weekLogs = useLiveQuery(() => {
+    const monday = weekStart(date);
+    return db.habitLogs.where('date').between(monday, addDays(monday, 6), true, true).toArray();
+  }, [date]);
+  const logs = weekLogs?.filter((l) => l.date === date);
 
   const [openId, setOpenId] = useState<string | null>(null);
   const workoutIds = (habits ?? []).filter(isWorkout).map((h) => h.id);
@@ -35,17 +44,35 @@ export function TodayPage() {
     [workoutIds.join()],
   );
 
-  if (!habits || !logs) return <div className="page" />;
+  if (!habits || !logs || !weekLogs) return <div className="page" />;
 
-  const todays = habitsForDay(habits, date);
+  const idx = indexLogs(weekLogs);
+  const visible = habitsForDay(habits, date);
+  const daily = visible.filter((h) => h.frequency.kind !== 'weekly');
+  const weekly = visible.filter((h) => h.frequency.kind === 'weekly');
+  // Los semanales cuentan hoy solo si ya los hiciste o si ya no queda margen esta semana.
+  const todays = [...daily, ...weekly.filter((h) => idx.has(`${h.id}|${date}`) || weeklyDue(h, idx, date))];
+  const clockNow = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   const byHabit = new Map(logs.map((l) => [l.habitId, l]));
   const progress = dayProgress(todays, logs);
-  const doneCount = todays.filter((h) => byHabit.has(h.id)).length;
+  const doneCount = todays.filter((h) => byHabit.has(h.id) && byHabit.get(h.id)!.level !== 'fail').length;
 
   const openHabit = habits.find((h) => h.id === openId);
 
   const mark = async (h: Habit, level: LogLevel) => {
     const log = byHabit.get(h.id);
+    const kind = trackingOf(h);
+    if (kind === 'study' || kind === 'sleep') {
+      setOpenId(h.id);
+      return null;
+    }
+    if (kind === 'checklist') {
+      const all = (h.items ?? []).map((i) => i.id);
+      const undo = checkedOf(h, log).length === all.length;
+      await (undo ? removeLog(h.id, date) : setChecked(h, date, all));
+      vibrate(undo ? HAPTIC.undo : HAPTIC.complete);
+      return undo ? null : 'full';
+    }
     // Si hay algo anotado, un toque abre el detalle en vez de borrarlo.
     if (log && hasDetail(h, log)) {
       setOpenId(h.id);
@@ -58,6 +85,24 @@ export function TodayPage() {
     vibrate(result === null ? HAPTIC.undo : level === 'full' ? HAPTIC.complete : HAPTIC.minimum);
     return result;
   };
+
+  const row = (h: Habit) => (
+    <HabitRow
+      key={h.id}
+      habit={h}
+      log={byHabit.get(h.id)}
+      clockNow={clockNow}
+      week={h.frequency.kind === 'weekly' ? weekText(doneInWeek(h, idx, date), h.frequency.times) : undefined}
+      suggestion={isWorkout(h) ? nextRoutine((workoutLogs ?? []).filter((l) => l.habitId === h.id), date) : undefined}
+      onDetail={() => setOpenId(h.id)}
+      onCheck={(ids) => {
+        void setChecked(h, date, ids);
+        vibrate(HAPTIC.minimum);
+      }}
+      onTap={() => mark(h, 'full')}
+      onLongPress={() => mark(h, 'minimum')}
+    />
+  );
 
   return (
     <div className="page today">
@@ -78,6 +123,7 @@ export function TodayPage() {
 
       <VisionStrip date={date} />
       <Nudges date={date} />
+      <BedtimeNudge now={now} habits={habits} />
 
       <section className="today-ring" aria-label="Avance de hoy">
         <ProgressRing
@@ -116,7 +162,7 @@ export function TodayPage() {
           <span className="today-hint">Tocá para completar · mantené presionado para la versión mínima</span>
         </div>
 
-        {todays.length === 0 ? (
+        {daily.length === 0 ? (
           <div className="card today-empty">
             <p>Hoy no te toca ningún hábito.</p>
             <Link to="/habitos/nuevo" className="btn btn-gold">
@@ -124,23 +170,21 @@ export function TodayPage() {
             </Link>
           </div>
         ) : (
-          <ul className="habit-list">
-            {todays.map((h) => (
-              <HabitRow
-                key={h.id}
-                habit={h}
-                log={byHabit.get(h.id)}
-                suggestion={
-                  isWorkout(h) ? nextRoutine((workoutLogs ?? []).filter((l) => l.habitId === h.id), date) : undefined
-                }
-                onDetail={() => setOpenId(h.id)}
-                onTap={() => mark(h, 'full')}
-                onLongPress={() => mark(h, 'minimum')}
-              />
-            ))}
-          </ul>
+          <ul className="habit-list">{daily.map(row)}</ul>
         )}
       </section>
+
+      {weekly.length > 0 && (
+        <section aria-labelledby="semana-habitos">
+          <div className="today-list-head">
+            <h2 id="semana-habitos" className="section-title">
+              Esta semana
+            </h2>
+            <span className="today-hint">Vos elegís qué días</span>
+          </div>
+          <ul className="habit-list">{weekly.map(row)}</ul>
+        </section>
+      )}
 
       {openHabit && (
         <LogSheet key={openHabit.id + date} habit={openHabit} date={date} onClose={() => setOpenId(null)} />

@@ -14,6 +14,10 @@
   --gold-bright: #e2bd45;
   --gold-soft: rgba(201, 162, 39, 0.18);
   --gold-line: rgba(201, 162, 39, 0.45);
+  /* Semáforo: completo, lo mínimo, no se hizo */
+  --ok: #63b070;
+  --mid: #e0b93a;
+  --bad: #b9514a;
   --danger: #c0574f;
 
   --font-serif: 'Cormorant Garamond', 'Georgia', serif;

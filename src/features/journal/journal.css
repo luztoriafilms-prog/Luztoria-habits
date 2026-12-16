@@ -276,3 +276,23 @@
   height: auto;
   display: block;
 }
+
+.j-save {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 10px 0 4px;
+}
+.j-save .btn {
+  min-width: 220px;
+}
+.j-save.is-done .btn {
+  border-color: var(--ok);
+  background: var(--ok);
+  color: #10130f;
+}
+.j-save p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}

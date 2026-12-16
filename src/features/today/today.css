@@ -107,8 +107,8 @@
   transform: scale(0.985);
 }
 .habit-row.is-done .habit-hit {
-  border-color: var(--gold-line);
-  background: linear-gradient(90deg, rgba(201, 162, 39, 0.1), var(--surface) 70%);
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ok) 11%, transparent), var(--surface) 70%);
 }
 .habit-row.is-minimum .habit-hit {
   border-color: rgba(201, 162, 39, 0.22);
@@ -150,7 +150,7 @@
   transition: color 0.3s;
 }
 .habit-row.is-done .habit-name {
-  color: var(--gold);
+  color: #a5dcae;
 }
 .habit-sub,
 .habit-after {
@@ -188,14 +188,25 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--gold);
-  color: #16130a;
-  box-shadow: 0 0 18px rgba(201, 162, 39, 0.45);
+  background: var(--ok);
+  color: #10130f;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--ok) 40%, transparent);
 }
 .habit-row.is-minimum .habit-check-fill {
   background: transparent;
   border: 1.5px solid var(--gold);
   color: var(--gold);
+  box-shadow: none;
+}
+.habit-row.is-fail .habit-hit {
+  border-color: color-mix(in srgb, var(--bad) 55%, transparent);
+}
+.habit-row.is-fail .habit-check {
+  border-color: transparent;
+}
+.habit-row.is-fail .habit-check-fill {
+  background: var(--bad);
+  color: #fff;
   box-shadow: none;
 }
 .habit-min-label {
