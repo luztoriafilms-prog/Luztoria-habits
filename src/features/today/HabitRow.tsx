@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Check, CircleSlash, Link2, PackageX, PenLine, Timer, X } from 'lucide-react';
+import { Check, CircleSlash, Clock, Link2, PackageX, PenLine, Timer, X } from 'lucide-react';
 import { useState } from 'react';
 import type { Habit, HabitLog, ISODate, LogLevel } from '../../db/types';
 import { Icon } from '../../components/ui/Icon';
@@ -112,6 +112,11 @@ export function HabitRow({ habit, log, date, suggestion, week, clockNow, onDetai
         <span className="habit-text">
           <span className="habit-name">{habit.name}</span>
           {subtitle && <span className="habit-sub">{subtitle}</span>}
+          {habit.time && !level && (
+            <span className="habit-after">
+              <Clock size={12} aria-hidden /> {formatTime(habit.time)}
+            </span>
+          )}
           {habit.after && !level && (
             <span className="habit-after">
               <Link2 size={12} aria-hidden /> {habit.after}
@@ -156,7 +161,7 @@ function DetailStrip({ habit, log, suggestion, onOpen }: StripProps) {
   const timer = useWorkoutTimer(habit.id);
   let text: string;
   const kind = trackingOf(habit);
-  if (timer.running) text = `${kind === 'study' ? 'Estudiando' : kind === 'reading' ? 'Leyendo' : 'Entrenando'} · ${clock(timer.seconds)}`;
+  if (timer.running) text = `${kind === 'study' ? 'Estudiando' : kind === 'reading' ? 'Leyendo' : kind === 'workout' ? 'Entrenando' : 'En curso'} · ${clock(timer.seconds)}`;
   else if (kind === 'study') {
     const s = log?.study;
     text = s?.length

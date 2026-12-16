@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { db } from '../../db/schema';
 import { finishBook } from '../../db/bookActions';
+import { clearPending, pendingMinutes } from '../../db/focusActions';
 import { removeLog, saveLog } from '../../db/actions';
 import type { Book, ReadingSession } from '../../db/types';
 import { currentBook, NEAR_END, pageOf, pagesIn, paceOf, perPageText } from '../../domain/reading';
@@ -19,10 +20,12 @@ const digits = (s: string) => s.replace(/\D/g, '');
 /** Qué libro, de qué página a cuál y cuánto duraste. Caben varias lecturas por día. */
 export function ReadingForm(props: FormProps) {
   const books = useLiveQuery(() => db.books.toArray(), []);
-  return books ? <Form {...props} books={books} /> : null;
+  // Lo leído con Focus ya trae los minutos: solo faltan las páginas.
+  const focused = useLiveQuery(() => pendingMinutes(props.habit.id, props.date), [props.habit.id, props.date]);
+  return books && focused !== undefined ? <Form {...props} books={books} focused={focused} /> : null;
 }
 
-function Form({ books, ...props }: FormProps & { books: Book[] }) {
+function Form({ books, focused, ...props }: FormProps & { books: Book[]; focused: number }) {
   const { habit, date, log, logs, onClose } = props;
   const navigate = useNavigate();
   const [bookId, setBookId] = useState(() => props.bookId ?? currentBook(books, logs)?.id ?? '');
@@ -31,7 +34,7 @@ function Form({ books, ...props }: FormProps & { books: Book[] }) {
   const [fromEdit, setFrom] = useState<string | null>(null);
   const from = fromEdit ?? String(next);
   const [to, setTo] = useState('');
-  const [minutes, setMinutes] = useState('');
+  const [minutes, setMinutes] = useState(focused ? String(focused) : '');
   const [adding, setAdding] = useState(!books.some((b) => !b.finishedAt));
   const [idea, setIdea] = useState('');
   const [endEdit, setEnd] = useState<boolean | null>(null);
@@ -77,6 +80,7 @@ function Form({ books, ...props }: FormProps & { books: Book[] }) {
       ...sessions,
       { id: crypto.randomUUID(), bookId: book.id, title: book.title, from: draft.from, to: draft.to, ...(min ? { minutes: min } : {}), ...(idea.trim() ? { note: idea.trim() } : {}) },
     ]);
+    if (focused) await clearPending(habit.id, date);
     if (ending) await finishBook(book.id, date);
     onClose();
     if (ending) navigate(`/lectura/${book.id}`);
@@ -184,7 +188,7 @@ function Form({ books, ...props }: FormProps & { books: Book[] }) {
             </button>
           )}
         </div>
-        <small>{timer.running ? 'Podés cerrar esto y leer: el tiempo no se pierde.' : 'Con el tiempo se calcula tu velocidad.'}</small>
+        <small>{timer.running ? 'Podés cerrar esto y leer: el tiempo no se pierde.' : focused ? `Ya están puestos los ${withUnit(focused, 'minutos')} que leíste con Focus.` : 'Con el tiempo se calcula tu velocidad.'}</small>
       </fieldset>
 
       {pace && (

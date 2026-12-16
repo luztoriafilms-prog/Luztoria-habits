@@ -601,3 +601,11 @@ input[type='time'] {
 .section-note.tx-out {
   margin: 12px 2px 0;
 }
+.amount-timer {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.amount-timer small {
+  color: var(--text-2);
+}

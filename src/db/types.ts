@@ -73,6 +73,8 @@ export interface Habit extends Synced {
   frequency: Frequency;
   target?: { value: number; unit: string };
   minimum: string;
+  /** A qué hora se hace, 'HH:MM' */
+  time?: string;
   after?: string;
   /** Sin valor: se deduce del ícono (hábitos viejos). */
   tracking?: Tracking;
@@ -211,6 +213,10 @@ export interface FocusSession extends Synced {
   minutes: number;
   planned: number;
   projectId?: string;
+  /** Hábito al que se sumó */
+  habitId?: string;
+  /** Lectura: el tiempo está, faltan las páginas */
+  pending?: true;
   completed: boolean;
 }
 

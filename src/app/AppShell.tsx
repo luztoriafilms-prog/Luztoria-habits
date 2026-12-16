@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Logo } from '../components/brand/Logo';
+import { DayAlerts } from '../features/day/DayAlerts';
+import { TimerProvider } from '../features/focus/useTimer';
 import './shell.css';
 
 interface Item {
@@ -46,6 +48,8 @@ export function AppShell() {
   const section = '/' + (pathname.split('/')[1] ?? '');
 
   return (
+    <TimerProvider>
+    <DayAlerts />
     <div className="shell">
       <aside className="side-nav" aria-label="Navegación principal">
         <div className="brand">
@@ -93,5 +97,6 @@ export function AppShell() {
         })}
       </nav>
     </div>
+    </TimerProvider>
   );
 }

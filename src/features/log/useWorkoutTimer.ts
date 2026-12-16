@@ -8,7 +8,7 @@ interface Running {
   startedAt: number;
 }
 
-/** Cronómetro del entreno. Guarda la hora de inicio, así sobrevive a cerrar la app. */
+/** Cronómetro de un hábito (uno a la vez). Guarda la hora de inicio, así sobrevive a cerrar la app. */
 export function useWorkoutTimer(habitId: string) {
   const running = useSetting<Running | null>('workoutTimer', null);
   const startedAt = running?.habitId === habitId ? running.startedAt : null;
@@ -24,7 +24,11 @@ export function useWorkoutTimer(habitId: string) {
   return {
     running: startedAt !== null,
     seconds: startedAt ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0,
-    start: () => setSetting('workoutTimer', { habitId, startedAt: Date.now() }),
+    start: async () => {
+      const other = running && running.habitId !== habitId;
+      if (other && !confirm('Ya hay un cronómetro andando en otro hábito. ¿Pararlo y empezar este? Ese tiempo no se guarda.')) return;
+      await setSetting('workoutTimer', { habitId, startedAt: Date.now() });
+    },
     stop: () => db.settings.delete('workoutTimer'),
   };
 }

@@ -16,6 +16,7 @@ export const LOCAL_ONLY_SETTINGS = [
   'backupSnoozedUntil',
   'firstUseAt',
   'workoutTimer',
+  'dayAlerts',
   'sync',
   'pin',
 ];

@@ -43,6 +43,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,woff2,webp,png,svg,ico}'],
         // Inter trae alfabetos que la app no usa (cirílico, griego, vietnamita): no se guardan.
         globIgnores: ['**/inter-cyrillic*', '**/inter-greek*', '**/inter-vietnamese*'],
+        importScripts: ['avisos-sw.js'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,

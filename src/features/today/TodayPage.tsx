@@ -22,6 +22,7 @@ import { Segmented } from '../../components/ui/Segmented';
 import { LogSheet } from '../log/LogSheet';
 import { HabitRow } from './HabitRow';
 import { VisionStrip } from './VisionStrip';
+import { DayCard } from '../day/DayCard';
 import { BedtimeNudge } from './BedtimeNudge';
 import { Nudges } from './Nudges';
 import './today.css';
@@ -171,6 +172,8 @@ export function TodayPage() {
           setOpenId(h.id);
         }}
       />
+
+      {!yesterday && <DayCard onOpen={setOpenId} />}
 
       <section className="today-ring" aria-label={`Avance de ${yesterday ? 'ayer' : 'hoy'}`}>
         <ProgressRing

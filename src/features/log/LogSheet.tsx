@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { db } from '../../db/schema';
 import { saveLog } from '../../db/actions';
 import type { Exercise, LogLevel } from '../../db/types';
+import { unitMinutes } from '../../domain/focus';
 import { formatLongDate } from '../../domain/dates';
 import { parseMoney } from '../../domain/format';
 import {
@@ -62,6 +63,10 @@ function AmountForm(props: FormProps) {
   const [text, setText] = useState(() => asText(log ? (amountOf(habit, log) ?? minimumAmount(habit)) : target.value));
   const [note, setNote] = useState(log?.note ?? '');
   const [error, setError] = useState('');
+  const timer = useWorkoutTimer(habit.id);
+  const perUnit = unitMinutes(habit);
+  // El cronómetro se suma a lo que ya estaba anotado ese día.
+  const timed = () => Math.round((((log && amountOf(habit, log)) ?? 0) + Math.max(1, Math.round(timer.seconds / 60)) / (perUnit ?? 1)) * 100) / 100;
   const n = toNumber(text);
   const full = n !== null && n >= target.value;
   const step = target.value >= 60 ? 5 : 1;
@@ -70,15 +75,17 @@ function AmountForm(props: FormProps) {
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (n === null || n <= 0) return setError('Anotá una cantidad mayor que cero, o quitá la marca.');
+    const amount = timer.running ? timed() : n;
+    if (amount === null || amount <= 0) return setError('Anotá una cantidad mayor que cero, o quitá la marca.');
     await saveLog({
       habitId: habit.id,
       date,
-      level: full ? 'full' : 'minimum',
-      value: n,
+      level: amount >= target.value ? 'full' : 'minimum',
+      value: amount,
       ...(note.trim() ? { note: note.trim() } : {}),
     });
-    vibrate(full ? HAPTIC.complete : HAPTIC.minimum);
+    if (timer.running) await timer.stop();
+    vibrate(amount >= target.value ? HAPTIC.complete : HAPTIC.minimum);
     onClose();
   };
 
@@ -105,6 +112,27 @@ function AmountForm(props: FormProps) {
           <Plus size={20} />
         </button>
       </div>
+      {perUnit && (
+        <div className="amount-timer">
+          {timer.running ? (
+            <button
+              type="button"
+              className="btn btn-gold"
+              onClick={() => {
+                setText(asText(timed()));
+                void timer.stop();
+              }}
+            >
+              <Timer size={16} aria-hidden /> Terminar · {clock(timer.seconds)}
+            </button>
+          ) : (
+            <button type="button" className="btn" onClick={() => void timer.start()}>
+              <Timer size={16} aria-hidden /> Cronómetro
+            </button>
+          )}
+          {timer.running && <small>Podés cerrar esto: el tiempo no se pierde.</small>}
+        </div>
+      )}
       <div className="chips log-quick">
         {quick.map((q) => (
           <button type="button" key={q} className={'chip' + (n === q ? ' is-on' : '')} onClick={() => setText(asText(q))}>

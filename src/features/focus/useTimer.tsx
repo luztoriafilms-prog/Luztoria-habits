@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { db } from '../../db/schema';
 import { setSetting } from '../../db/actions';
-import { toISODate } from '../../domain/dates';
+import { recordFocus } from '../../db/focusActions';
+import type { Habit } from '../../db/types';
 import {
   DEFAULT_POMODORO,
   IDLE,
   nextPhase,
   phaseMs,
   remainingMs,
+  targetOf,
+  type FocusTarget,
   type PomodoroConfig,
   type TimerState,
 } from '../../domain/focus';
@@ -15,7 +18,7 @@ import { useSetting } from '../../hooks/useSettings';
 import { vibrate } from '../../hooks/haptics';
 
 /** Campanita suave hecha con el sintetizador del navegador (sin archivos externos). */
-function chime() {
+export function chime() {
   try {
     const ctx = new AudioContext();
     [660, 880].forEach((freq, i) => {
@@ -37,26 +40,27 @@ function chime() {
   }
 }
 
-async function recordSession(state: TimerState, minutes: number, planned: number, completed: boolean) {
-  if (minutes < 1) return;
-  const startedAt = state.startedAt ?? Date.now() - minutes * 60_000;
-  await db.focusSessions.add({
-    id: crypto.randomUUID(),
-    date: toISODate(new Date(startedAt)),
-    startedAt,
-    minutes,
-    planned,
-    projectId: state.projectId,
-    completed,
-    updatedAt: Date.now(),
-  });
-}
+type Timer = ReturnType<typeof useTimerState>;
+const Ctx = createContext<Timer | null>(null);
 
-export function useTimer() {
+/** Vive en toda la app: el pomodoro termina y se anota aunque estés en otra sección. */
+export function TimerProvider({ children }: { children: ReactNode }) {
+  return <Ctx.Provider value={useTimerState()}>{children}</Ctx.Provider>;
+}
+export const useTimer = () => useContext(Ctx)!;
+
+function useTimerState() {
   const cfg = useSetting<PomodoroConfig>('pomodoro', DEFAULT_POMODORO);
   const [state, setState] = useState<TimerState | null>(null);
   const [now, setNow] = useState(Date.now());
   const completing = useRef(false);
+  /** Lo último que se anotó, para confirmarlo en pantalla */
+  const [added, setAdded] = useState<{ habit: Habit | null; minutes: number } | null>(null);
+  const record = useCallback(async (s: TimerState, minutes: number, planned: number, completed: boolean) => {
+    if (minutes < 1) return;
+    const habit = await recordFocus(s, minutes, planned, completed);
+    setAdded({ habit, minutes });
+  }, []);
 
   // Cargar el estado guardado (puede venir corriendo de antes).
   useEffect(() => {
@@ -83,15 +87,15 @@ export function useTimer() {
     if (!state?.running || remaining > 0 || completing.current) return;
     completing.current = true;
     const finish = async () => {
-      if (state.phase === 'focus') await recordSession(state, cfg.focus, cfg.focus, true);
+      if (state.phase === 'focus') await record(state, cfg.focus, cfg.focus, true);
       const next = nextPhase(state, cfg);
-      save({ phase: next.phase, cycle: next.cycle, running: false, projectId: state.projectId });
+      save({ phase: next.phase, cycle: next.cycle, running: false, ...targetOf(state) });
       vibrate([200, 100, 200]);
       chime();
       completing.current = false;
     };
     void finish();
-  }, [state, remaining, cfg, save]);
+  }, [state, remaining, cfg, save, record]);
 
   // Título de la pestaña con la cuenta regresiva
   useEffect(() => {
@@ -108,6 +112,7 @@ export function useTimer() {
     if (!state) return;
     const rem = state.remaining ?? phaseMs(state.phase, cfg);
     const t = Date.now();
+    setAdded(null);
     save({
       ...state,
       running: true,
@@ -123,24 +128,33 @@ export function useTimer() {
     save({ ...state, running: false, remaining: remainingMs(state, cfg, Date.now()), endsAt: undefined });
   };
 
-  /** Reiniciar: si se cortó un foco, se guardan los minutos ya hechos. */
+  /** Minutos completos que lleva el foco que se está haciendo. */
+  const done = state?.phase === 'focus' && state.startedAt ? Math.floor((total - remaining) / 60_000) : 0;
+
+  /** Terminar antes: se guardan los minutos ya hechos. */
   const reset = async () => {
-    if (!state) return;
-    if (state.phase === 'focus' && state.startedAt) {
-      const done = Math.floor((phaseMs('focus', cfg) - remainingMs(state, cfg, Date.now())) / 60_000);
-      await recordSession(state, done, cfg.focus, false);
-    }
-    save({ phase: 'focus', cycle: state.cycle, running: false, projectId: state.projectId });
+    if (!state || completing.current) return;
+    completing.current = true;
+    await record(state, done, cfg.focus, false);
+    save({ phase: 'focus', cycle: state.cycle, running: false, ...targetOf(state) });
+    completing.current = false;
   };
 
-  /** Saltar a la siguiente fase sin registrar. */
-  const skip = () => {
-    if (!state) return;
+  /** Saltar a la siguiente fase, guardando lo que se llevaba. */
+  const skip = async () => {
+    if (!state || completing.current) return;
+    completing.current = true;
+    await record(state, done, cfg.focus, false);
     const next = nextPhase(state, cfg);
-    save({ phase: next.phase, cycle: next.cycle, running: false, projectId: state.projectId });
+    save({ phase: next.phase, cycle: next.cycle, running: false, ...targetOf(state) });
+    completing.current = false;
   };
 
-  const setProject = (projectId?: string) => state && save({ ...state, projectId });
+  const setTarget = (t: FocusTarget) => {
+    if (!state) return;
+    setAdded(null);
+    save({ ...state, projectId: undefined, habitId: undefined, area: undefined, topic: undefined, ...t });
+  };
 
-  return { cfg, state, remaining, total, start, pause, reset, skip, setProject };
+  return { cfg, state, remaining, total, done, added, start, pause, reset, skip, setTarget };
 }

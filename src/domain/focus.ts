@@ -1,5 +1,7 @@
-import type { FocusSession, ISODate } from '../db/types';
+import type { FocusSession, Habit, HabitLog, ISODate, Project } from '../db/types';
 import { addDays, dateRange, weekStart } from './dates';
+import { paceOf } from './reading';
+import { studyMinutes, trackingOf } from './tracking';
 
 export type Phase = 'focus' | 'short' | 'long';
 
@@ -28,7 +30,14 @@ export interface TimerState {
   /** ms epoch en que arrancó la fase de foco (para registrar la sesión) */
   startedAt?: number;
   projectId?: string;
+  /** Hábito al que se le suma el tiempo, y el tema si es estudio */
+  habitId?: string;
+  area?: string;
+  topic?: string;
 }
+
+export type FocusTarget = Pick<TimerState, 'projectId' | 'habitId' | 'area' | 'topic'>;
+export const targetOf = ({ projectId, habitId, area, topic }: TimerState): FocusTarget => ({ projectId, habitId, area, topic });
 
 export const IDLE: TimerState = { phase: 'focus', cycle: 0, running: false };
 
@@ -55,11 +64,71 @@ export function formatClock(ms: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-export function minutesBetween(sessions: FocusSession[], from: ISODate, to: ISODate): number {
+/* ---------- Tiempo por actividad ---------- */
+
+/** Cuántos minutos vale una unidad de la meta, o null si no se mide en tiempo. */
+export function unitMinutes(h: Habit): number | null {
+  if (trackingOf(h) !== 'simple' || !h.target) return null;
+  return /^min/i.test(h.target.unit) ? 1 : /^hora/i.test(h.target.unit) ? 60 : null;
+}
+
+/** Hábitos que se pueden hacer con Focus. El entreno lleva su propio cronómetro. */
+export const canFocus = (h: Habit) => ['study', 'reading'].includes(trackingOf(h)) || unitMinutes(h) !== null;
+
+function habitMinutes(h: Habit, log: HabitLog): number {
+  if (log.study) return studyMinutes(log.study);
+  if (log.reading) return paceOf(log.reading).minutes;
+  if (log.workout) return log.workout.minutes ?? 0;
+  const per = unitMinutes(h);
+  return per ? Math.round((log.value ?? (log.level === 'full' ? h.target!.value : 0)) * per) : 0;
+}
+
+export interface TimeEntry {
+  date: ISODate;
+  key: string;
+  name: string;
+  color: string;
+  minutes: number;
+}
+
+/**
+ * Todo el tiempo anotado, venga de Focus, de un cronómetro o escrito a mano.
+ * Lo de Focus que ya se sumó a un hábito se cuenta una sola vez, en el hábito.
+ */
+export function timeEntries(habits: Habit[], logs: HabitLog[], sessions: FocusSession[], projects: Project[]): TimeEntry[] {
+  const byId = new Map(habits.map((h) => [h.id, h]));
+  const out: TimeEntry[] = [];
+  for (const l of logs) {
+    const h = byId.get(l.habitId);
+    const minutes = h ? habitMinutes(h, l) : 0;
+    if (h && minutes) out.push({ date: l.date, key: h.id, name: h.name, color: h.color, minutes });
+  }
+  for (const s of sessions) {
+    if (s.habitId && !s.pending) continue;
+    const from = s.habitId ? byId.get(s.habitId) : projects.find((p) => p.id === s.projectId);
+    if (s.habitId && !from) continue;
+    out.push({ date: s.date, key: from?.id ?? '', name: from?.name ?? 'Sin proyecto', color: from?.color ?? '#7d786f', minutes: s.minutes });
+  }
+  return out;
+}
+
+/** Suma por actividad entre dos fechas, de mayor a menor. */
+export function byActivity(entries: TimeEntry[], from: ISODate, to: ISODate): Omit<TimeEntry, 'date'>[] {
+  const m = new Map<string, Omit<TimeEntry, 'date'>>();
+  for (const { date, ...e } of entries) {
+    if (date < from || date > to) continue;
+    m.set(e.key, { ...e, minutes: e.minutes + (m.get(e.key)?.minutes ?? 0) });
+  }
+  return [...m.values()].sort((a, b) => b.minutes - a.minutes);
+}
+
+type Dated = { date: ISODate; minutes: number };
+
+export function minutesBetween(sessions: Dated[], from: ISODate, to: ISODate): number {
   return sessions.filter((s) => s.date >= from && s.date <= to).reduce((a, s) => a + s.minutes, 0);
 }
 
-export function focusTotals(sessions: FocusSession[], today: ISODate) {
+export function focusTotals(sessions: Dated[], today: ISODate) {
   const month = today.slice(0, 7);
   return {
     today: minutesBetween(sessions, today, today),
@@ -68,7 +137,7 @@ export function focusTotals(sessions: FocusSession[], today: ISODate) {
   };
 }
 
-export function dailyMinutes(sessions: FocusSession[], today: ISODate, days = 14) {
+export function dailyMinutes(sessions: Dated[], today: ISODate, days = 14) {
   return dateRange(addDays(today, -(days - 1)), today).map((date) => ({
     date,
     minutes: minutesBetween(sessions, date, date),

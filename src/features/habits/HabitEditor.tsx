@@ -38,6 +38,7 @@ interface Form {
   targetUnit: string;
   minimum: string;
   after: string;
+  time: string;
   category: Categoria;
   tracking: Tracking;
   study: StudyArea[];
@@ -59,6 +60,7 @@ const EMPTY: Form = {
   targetUnit: 'minutos',
   minimum: '',
   after: '',
+  time: '',
   category: 'mente',
   tracking: 'simple',
   study: [],
@@ -81,6 +83,7 @@ function toForm(h: Habit): Form {
     targetUnit: h.target?.unit ?? EMPTY.targetUnit,
     minimum: h.minimum,
     after: (h.after ?? '').replace(/^Después de\s*/i, ''),
+    time: h.time ?? '',
     category: h.category,
     tracking: trackingOf(h),
     study: h.study ?? [],
@@ -110,6 +113,7 @@ function toDraft(f: Form): HabitDraft {
   if (f.tracking === 'study') draft.study = f.study;
   if (f.tracking === 'checklist') draft.items = namedItems(f);
   if (f.tracking === 'sleep') draft.sleep = f.sleep;
+  if (f.time) draft.time = f.time;
   if (f.after.trim()) draft.after = 'Después de ' + f.after.trim();
   return draft;
 }
@@ -300,6 +304,14 @@ export function HabitEditor() {
             </div>
           )}
         </fieldset>
+
+        {form.tracking !== 'sleep' && (
+          <label className="field">
+            <span>A qué hora (opcional)</span>
+            <input type="time" value={form.time} onChange={(e) => set('time', e.target.value)} />
+            <small>{form.tracking === 'checklist' ? 'Para lo de la lista que no tenga su propia hora.' : 'Sale en Tu día, con cuánto te falta o cuánto te pasaste.'}</small>
+          </label>
+        )}
 
         <fieldset className="field">
           <legend>Meta numérica (opcional)</legend>

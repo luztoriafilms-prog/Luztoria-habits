@@ -224,3 +224,89 @@
   width: 14px;
   height: 14px;
 }
+.focus-projects .section-title {
+  margin: 0;
+}
+.focus-projects .eyebrow {
+  margin-top: 6px;
+}
+.focus-projects .chip {
+  min-height: 42px;
+}
+.focus-topics {
+  display: grid;
+  gap: 10px;
+  padding-left: 14px;
+  border-left: 2px solid var(--gold-line);
+}
+.proj-add {
+  display: flex;
+  gap: 8px;
+}
+.focus-note {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.focus-remove {
+  display: block;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--danger);
+  font-size: 13px;
+}
+.focus-finish {
+  display: flex;
+  margin: 18px auto 0;
+}
+.focus-added {
+  margin: 18px 0 0;
+  text-align: center;
+  color: var(--ok);
+}
+.focus-pending {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 18px;
+  padding: 16px;
+  border-color: var(--gold-line);
+}
+.focus-pending span {
+  display: grid;
+  gap: 3px;
+}
+.focus-pending small {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.focus-pending .btn {
+  flex: none;
+}
+.focus-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.focus-by .chart-caption {
+  margin: 0;
+}
+.focus-for {
+  display: block;
+  margin: 18px auto 0;
+  padding: 10px;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.focus-for b {
+  color: var(--gold);
+  font-weight: 600;
+}

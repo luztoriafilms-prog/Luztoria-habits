@@ -1,60 +1,66 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Coffee, Minus, Pause, Play, Plus, RotateCcw, Settings2, SkipForward, Target } from 'lucide-react';
+import { Check, Coffee, Minus, Pause, Play, Plus, RotateCcw, Settings2, SkipForward, Target } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { db } from '../../db/schema';
 import { setSetting } from '../../db/actions';
-import type { Project } from '../../db/types';
-import { dailyMinutes, focusTotals, formatClock, formatDuration, type PomodoroConfig } from '../../domain/focus';
+import type { Habit, ISODate } from '../../db/types';
+import { addDays, formatLongDate, weekStart } from '../../domain/dates';
+import { byActivity, canFocus, dailyMinutes, focusTotals, formatClock, formatDuration, timeEntries, type PomodoroConfig } from '../../domain/focus';
 import { formatInt } from '../../domain/format';
 import { BarTrend } from '../../components/charts/BarTrend';
 import { CountUp } from '../../components/motion/CountUp';
 import { useToday } from '../../hooks/useToday';
-import { HABIT_COLORS } from '../habits/constants';
+import { trackingOf, withUnit } from '../../domain/tracking';
+import { Segmented } from '../../components/ui/Segmented';
+import { LogSheet } from '../log/LogSheet';
+import { TargetPicker } from './TargetPicker';
 import { useTimer } from './useTimer';
 import './focus.css';
 
 const PHASE_LABEL = { focus: 'Foco', short: 'Descanso corto', long: 'Descanso largo' };
+const SPANS = [
+  { value: 'hoy' as const, label: 'Hoy' },
+  { value: 'semana' as const, label: 'Semana' },
+  { value: 'mes' as const, label: 'Mes' },
+];
 const R = 130;
 const C = 2 * Math.PI * R;
 
 export function FocusPage() {
   const today = useToday();
-  const { cfg, state, remaining, total, start, pause, reset, skip, setProject } = useTimer();
-  const projects = useLiveQuery(() => db.projects.where('archived').equals(0).toArray(), []);
-  const sessions = useLiveQuery(() => db.focusSessions.toArray(), []);
+  const { cfg, state, remaining, total, done, added, start, pause, reset, skip, setTarget } = useTimer();
+  const data = useLiveQuery(
+    async () => ({
+      habits: await db.habits.orderBy('order').toArray(),
+      logs: await db.habitLogs.toArray(),
+      sessions: await db.focusSessions.toArray(),
+      projects: await db.projects.toArray(),
+    }),
+    [],
+  );
   const [showCfg, setShowCfg] = useState(false);
-  const [newProject, setNewProject] = useState<string | null>(null);
+  const [span, setSpan] = useState<'hoy' | 'semana' | 'mes'>('semana');
+  const [pagesFor, setPagesFor] = useState<{ habit: Habit; date: ISODate } | null>(null);
+  const entries = useMemo(() => (data ? timeEntries(data.habits, data.logs, data.sessions, data.projects) : []), [data]);
 
   const progress = total ? 1 - remaining / total : 0;
   const isFocus = state?.phase !== 'short' && state?.phase !== 'long';
-  const totals = focusTotals(sessions ?? [], today);
-  const days = dailyMinutes(sessions ?? [], today, 14);
+  const { habits, logs, sessions, projects } = data ?? { habits: [], logs: [], sessions: [], projects: [] };
+  const totals = focusTotals(entries, today);
+  const days = dailyMinutes(entries, today, 14);
   const maxDay = Math.max(60, ...days.map((d) => d.minutes));
-  const month = today.slice(0, 7);
-  const perProject = (projects ?? [])
-    .map((p) => ({
-      p,
-      min: (sessions ?? []).filter((s) => s.projectId === p.id && s.date.startsWith(month)).reduce((a, s) => a + s.minutes, 0),
-    }))
-    .filter((x) => x.min > 0)
-    .sort((a, b) => b.min - a.min);
-  const noProject = (sessions ?? []).filter((s) => !s.projectId && s.date.startsWith(month)).reduce((a, s) => a + s.minutes, 0);
-  const maxProject = Math.max(1, noProject, ...perProject.map((x) => x.min));
+  const list = byActivity(entries, span === 'hoy' ? today : span === 'semana' ? weekStart(today) : today.slice(0, 7) + '-01', today);
 
-  const addProject = async () => {
-    const name = newProject?.trim();
-    if (!name) return setNewProject(null);
-    const p: Project = {
-      id: crypto.randomUUID(),
-      name,
-      color: HABIT_COLORS[(projects?.length ?? 0) % HABIT_COLORS.length],
-      archived: 0,
-      updatedAt: Date.now(),
-    };
-    await db.projects.add(p);
-    setProject(p.id);
-    setNewProject(null);
+  const targetHabit = habits.find((h) => h.id === state?.habitId);
+  const targetName = targetHabit ? [targetHabit.name, state?.topic].filter(Boolean).join(': ') : projects.find((p) => p.id === state?.projectId && !p.archived)?.name;
+
+  // Lecturas de esta semana a las que les faltan las páginas: la más reciente.
+  const waiting = sessions.filter((s) => s.pending && s.date >= addDays(today, -7)).sort((a, b) => b.date.localeCompare(a.date));
+  const reading = habits.find((h) => h.id === waiting[0]?.habitId);
+  const pending = reading && {
+    date: waiting[0].date,
+    minutes: waiting.filter((s) => s.date === waiting[0].date && s.habitId === reading.id).reduce((a, s) => a + s.minutes, 0),
   };
 
   const setCfg = (patch: Partial<PomodoroConfig>) => void setSetting('pomodoro', { ...cfg, ...patch });
@@ -97,7 +103,7 @@ export function FocusPage() {
         </div>
 
         <div className="timer-controls">
-          <button className="icon-btn big" onClick={() => void reset()} aria-label="Reiniciar">
+          <button className="icon-btn big" onClick={() => void reset()} aria-label="Reiniciar, guardando lo que llevás">
             <RotateCcw size={20} />
           </button>
           {state?.running ? (
@@ -109,56 +115,51 @@ export function FocusPage() {
               <Play size={30} style={{ marginLeft: 3 }} />
             </motion.button>
           )}
-          <button className="icon-btn big" onClick={skip} aria-label="Saltar a la siguiente fase">
+          <button className="icon-btn big" onClick={() => void skip()} aria-label="Saltar a la siguiente fase">
             <SkipForward size={20} />
           </button>
         </div>
       </section>
 
-      {/* Proyecto */}
-      <section className="focus-projects">
-        <span className="eyebrow">Proyecto</span>
-        <div className="chips">
-          <button
-            className={'chip' + (!state?.projectId ? ' is-on' : '')}
-            aria-pressed={!state?.projectId}
-            onClick={() => setProject(undefined)}
-          >
-            Sin proyecto
+      <button className="focus-for" onClick={() => document.querySelector('.focus-projects')?.scrollIntoView({ behavior: 'smooth' })}>
+        {targetName ? (
+          <>
+            Se suma a <b>{targetName}</b> · cambiar
+          </>
+        ) : (
+          'Elegir en qué vas a trabajar'
+        )}
+      </button>
+      {state?.phase === 'focus' && done > 0 && (
+        <button className="btn focus-finish" onClick={() => void reset()}>
+          <Check size={16} aria-hidden /> Terminar y guardar {withUnit(done, 'minutos')}
+        </button>
+      )}
+      {added && (!added.habit || trackingOf(added.habit) !== 'reading') && (
+        <p className="focus-added" role="status">
+          {added.habit ? `Sumé ${withUnit(added.minutes, 'minutos')} a ${added.habit.name}. Ya está en Hoy.` : `Guardé ${withUnit(added.minutes, 'minutos')} de foco.`}
+        </p>
+      )}
+      {reading && pending && (
+        <div className="card focus-pending" role="status">
+          <span>
+            <strong>Leíste {withUnit(pending.minutes, 'minutos')}</strong>
+            <small>Falta anotar hasta qué página llegaste{pending.date !== today && ` el ${formatLongDate(pending.date)}`}.</small>
+          </span>
+          <button className="btn btn-gold btn-sm" onClick={() => setPagesFor({ habit: reading, date: pending.date })}>
+            Anotar páginas
           </button>
-          {projects?.map((p) => (
-            <button
-              key={p.id}
-              className={'chip' + (state?.projectId === p.id ? ' is-on' : '')}
-              aria-pressed={state?.projectId === p.id}
-              onClick={() => setProject(p.id)}
-            >
-              <i className="proj-dot" style={{ background: p.color }} /> {p.name}
-            </button>
-          ))}
-          {newProject === null ? (
-            <button className="chip" onClick={() => setNewProject('')}>
-              <Plus size={14} /> Proyecto
-            </button>
-          ) : (
-            <form
-              className="proj-add"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void addProject();
-              }}
-            >
-              <input
-                autoFocus
-                value={newProject}
-                onChange={(e) => setNewProject(e.target.value)}
-                onBlur={() => void addProject()}
-                placeholder="Documental, cliente…"
-              />
-            </form>
-          )}
         </div>
-      </section>
+      )}
+      {pagesFor && <LogSheet {...pagesFor} onClose={() => setPagesFor(null)} />}
+
+      <TargetPicker
+        habits={habits.filter((h) => !h.archived && canFocus(h))}
+        projects={projects.filter((x) => !x.archived)}
+        logs={logs}
+        state={state}
+        onPick={setTarget}
+      />
 
       <button className="cfg-toggle" onClick={() => setShowCfg((s) => !s)} aria-expanded={showCfg}>
         <Settings2 size={15} /> {cfg.focus}/{cfg.short} · descanso largo de {cfg.long} cada {cfg.longEvery}
@@ -202,7 +203,7 @@ export function FocusPage() {
 
       {/* Registro */}
       <section>
-        <h2 className="section-title">Tu foco</h2>
+        <h2 className="section-title">Tu tiempo</h2>
         <div className="focus-totals">
           {(
             [
@@ -245,21 +246,17 @@ export function FocusPage() {
           />
         </div>
 
-        {(perProject.length > 0 || noProject > 0) && (
-          <div className="card cat-list" style={{ marginTop: 10 }}>
-            <p className="chart-caption">Por proyecto este mes</p>
-            {perProject.map(({ p, min }) => (
-              <ProjectBar key={p.id} name={p.name} color={p.color} min={min} max={maxProject} />
-            ))}
-            {noProject > 0 && <ProjectBar name="Sin proyecto" color="#7d786f" min={noProject} max={maxProject} />}
+        <div className="card cat-list" style={{ marginTop: 10 }}>
+          <div className="focus-by">
+            <p className="chart-caption">En qué se fue</p>
+            <Segmented label="Periodo" options={SPANS} value={span} onChange={setSpan} />
           </div>
-        )}
-
-        {sessions && sessions.length === 0 && (
-          <p className="muted" style={{ marginTop: 14 }}>
-            Cuando termines tu primer pomodoro, aquí vas a ver tus minutos de foco.
-          </p>
-        )}
+          {list.length === 0 && <p className="muted">Todavía no hay tiempo anotado.</p>}
+          {list.map((x) => (
+            <ProjectBar key={x.key} name={x.name} color={x.color} min={x.minutes} max={list[0].minutes} />
+          ))}
+        </div>
+        <p className="focus-note">Suma Focus, los cronómetros y los minutos que anotás en cada hábito, incluido el entreno.</p>
       </section>
     </div>
   );

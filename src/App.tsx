@@ -6,6 +6,7 @@ import { UpdatePrompt } from './app/UpdatePrompt';
 import { JournalPage } from './features/journal/JournalPage';
 import { VisionPage } from './features/vision/VisionPage';
 import { GoalEditor } from './features/vision/GoalEditor';
+import { SchedulePage } from './features/day/SchedulePage';
 import { FocusPage } from './features/focus/FocusPage';
 import { FinancePage } from './features/finance/FinancePage';
 import { TxEditor } from './features/finance/TxEditor';
@@ -40,6 +41,7 @@ export default function App() {
             <Route path="lectura/:id" element={<BookPage />} />
             <Route path="journal" element={<JournalPage />} />
             <Route path="journal/:date" element={<JournalPage />} />
+            <Route path="horario" element={<SchedulePage />} />
             <Route path="focus" element={<FocusPage />} />
             <Route path="finanzas" element={<FinancePage />} />
             <Route path="finanzas/nuevo" element={<TxEditor />} />
