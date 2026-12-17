@@ -12,6 +12,14 @@ body,
   height: 100%;
 }
 
+/* La vista queda fija: solo se desliza, no se agranda ni se corre a los lados. */
+html {
+  overflow-x: hidden;
+  touch-action: pan-x pan-y;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -37,7 +45,7 @@ body::before {
 body::after {
   content: '';
   position: fixed;
-  inset: -50%;
+  inset: 0;
   pointer-events: none;
   z-index: 101;
   opacity: 0.045;
@@ -60,6 +68,13 @@ textarea,
 select {
   font: inherit;
   color: inherit;
+}
+
+/* Con menos de 16 px, algunos celulares agrandan la pantalla al tocar el campo. */
+input,
+textarea,
+select {
+  font-size: max(16px, 1em);
 }
 
 button {
