@@ -14,7 +14,7 @@ export type Metric = 'weight' | 'fat' | 'muscle' | 'visceral' | 'waist' | 'bmi';
 export const METRICS: { key: Metric; label: string; unit: string; better: 'up' | 'down' | null }[] = [
   { key: 'weight', label: 'Peso', unit: 'kg', better: null },
   { key: 'fat', label: 'Grasa', unit: '%', better: 'down' },
-  { key: 'muscle', label: 'Masa muscular', unit: 'kg', better: 'up' },
+  { key: 'muscle', label: 'Masa muscular', unit: '%', better: 'up' },
   { key: 'visceral', label: 'Grasa visceral', unit: '', better: 'down' },
   { key: 'waist', label: 'Cintura', unit: 'cm', better: 'down' },
   { key: 'bmi', label: 'IMC', unit: '', better: 'down' },

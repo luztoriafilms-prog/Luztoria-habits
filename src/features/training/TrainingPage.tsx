@@ -194,7 +194,7 @@ export function TrainingPage() {
                 <li key={m.id}>
                   <button type="button" onClick={() => setMeasure(m)}>
                     <span>{formatLongDate(m.date)}</span>
-                    <small>{[m.weight && `${formatQty(m.weight)} kg`, m.fat && `${formatQty(m.fat)} % grasa`, m.muscle && `${formatQty(m.muscle)} kg músculo`].filter(Boolean).join(' · ') || 'Ver'}</small>
+                    <small>{[m.weight && `${formatQty(m.weight)} kg`, m.fat && `${formatQty(m.fat)} % grasa`, m.muscle && `${formatQty(m.muscle)} % músculo`].filter(Boolean).join(' · ') || 'Ver'}</small>
                   </button>
                 </li>
               ))}

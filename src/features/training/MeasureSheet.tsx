@@ -11,7 +11,7 @@ type Field = 'weight' | 'fat' | 'muscle' | 'visceral' | 'waist' | 'bmi';
 const FIELDS: { k: Field; label: string; unit: string; hint: string }[] = [
   { k: 'weight', label: 'Peso', unit: 'kg', hint: '78,4' },
   { k: 'fat', label: 'Grasa corporal', unit: '%', hint: '18,5' },
-  { k: 'muscle', label: 'Masa muscular', unit: 'kg', hint: '35,2' },
+  { k: 'muscle', label: 'Masa muscular', unit: '%', hint: '36,5' },
   { k: 'visceral', label: 'Grasa visceral', unit: 'nivel', hint: '7' },
   { k: 'waist', label: 'Cintura', unit: 'cm', hint: '84' },
 ];
