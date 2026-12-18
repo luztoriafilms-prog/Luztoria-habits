@@ -339,3 +339,51 @@
   max-width: 100%;
   text-overflow: ellipsis;
 }
+.metric.is-empty b,
+.metric.is-empty .metric-diff {
+  color: var(--muted);
+}
+.body-empty {
+  margin-top: 12px;
+}
+.body-empty .btn {
+  justify-self: start;
+}
+.body-first {
+  margin-top: 12px;
+}
+.strength-mini {
+  display: grid;
+  margin: 12px 0 0;
+  padding: 4px 16px;
+  list-style: none;
+}
+.strength-mini li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+}
+.strength-mini li + li {
+  border-top: 1px solid var(--line);
+}
+.strength-mini li > span:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.strength-mini small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.section-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 32px 0 14px;
+}
+.section-row .section-title {
+  margin: 0;
+}

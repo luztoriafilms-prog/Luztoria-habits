@@ -37,6 +37,7 @@ import '../log/log.css';
 import { CATEGORY_LABEL } from '../habits/constants';
 import { Board, Growth, Result } from './Board';
 import { LateNight } from './LateNight';
+import { BodyProgress } from './BodyProgress';
 import './progress.css';
 
 const KINDS: { value: PeriodKind; label: string }[] = [
@@ -182,6 +183,8 @@ function Content({ habits, logs, idx, today, kind, setKind, anchor, setAnchor }:
       </section>
 
       <Growth habits={habits} idx={idx} period={period} today={today} />
+
+      <BodyProgress today={today} />
 
       <LateNight habits={habits} logs={logs} from={period.from} to={period.to < today ? period.to : today} />
 

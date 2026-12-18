@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowDown, ArrowUp, Equal, Flame, PenLine, Plus, Scale } from 'lucide-react';
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { db } from '../../db/schema';
 import { addAbs, setExerciseMuscle } from '../../db/trainingActions';
 import type { BodyMeasure, Habit } from '../../db/types';
-import { bodySummary, daysSince } from '../../domain/body';
+import { daysSince } from '../../domain/body';
 import { formatLongDate } from '../../domain/dates';
 import { formatPercent } from '../../domain/format';
 import { absState, exerciseKey, exerciseTrends, muscleStates, routineSummaries, trendOf, type ExerciseTrend, type MuscleState, type Trend } from '../../domain/strength';
@@ -14,6 +15,7 @@ import { useSetting } from '../../hooks/useSettings';
 import { useToday } from '../../hooks/useToday';
 import { LogSheet } from '../log/LogSheet';
 import { BodyMap, TREND_COLOR, TREND_WORD } from './BodyMap';
+import { BodyCards } from './BodyCards';
 import { MeasureSheet } from './MeasureSheet';
 import '../habits/habits.css';
 import '../log/log.css';
@@ -61,7 +63,9 @@ export function TrainingPage() {
   const chosen = useSetting<Record<string, string>>('exerciseMuscles', {});
   const heightCm = useSetting<number | undefined>('heightCm', undefined);
   const [logging, setLogging] = useState(false);
-  const [measure, setMeasure] = useState<BodyMeasure | 'new' | null>(null);
+  // Desde Progreso se puede llegar con la hoja de medición ya abierta.
+  const fromProgress = (useLocation().state as { measure?: boolean } | null)?.measure;
+  const [measure, setMeasure] = useState<BodyMeasure | 'new' | null>(fromProgress ? 'new' : null);
   if (!data) return <div className="page" />;
   const { workout, abs, logs, measures } = data;
 
@@ -73,7 +77,6 @@ export function TrainingPage() {
   const routines = routineSummaries(trends, workoutLogs, today);
   const others = trends.filter((t) => !routines.some((r) => r.id === t.routine));
   const known = Object.entries(states).filter(([m, s]) => m !== 'hombro-frontal' && m !== 'hombro-lateral' && s.trend !== 'none');
-  const body = bodySummary(measures, heightCm);
   const last = measures.at(-1);
   const ago = last ? daysSince(last.date, today) : null;
 
@@ -169,36 +172,23 @@ export function TrainingPage() {
           </button>
         </div>
         {!last ? (
-          <div className="card body-empty">
-            <p>Anotá lo que te da la báscula: peso, % de grasa, masa muscular y grasa visceral. Con dos mediciones o más vas a ver cuánto subiste o bajaste.</p>
-            <p className="muted-note">Lo ideal es medirte cada 2 semanas, el mismo día y a la misma hora (por ejemplo, en ayunas).</p>
-          </div>
+          <>
+            <BodyCards measures={[]} />
+            <div className="card body-empty">
+              <p>Anotá lo que te da la báscula: peso, % de grasa, masa muscular y grasa visceral. Con dos mediciones o más vas a ver cuánto subiste o bajaste.</p>
+              <p className="muted-note">Lo ideal es medirte cada 2 semanas, el mismo día y a la misma hora (por ejemplo, en ayunas).</p>
+              <button className="btn btn-gold" onClick={() => setMeasure('new')}>
+                <Scale size={16} aria-hidden /> Anotar mi primera medición
+              </button>
+            </div>
+          </>
         ) : (
           <>
             <p className={'body-when' + (ago! >= 14 ? ' is-due' : '')}>
               Última: {formatLongDate(last.date)} · {ago === 0 ? 'hoy' : ago === 1 ? 'ayer' : `hace ${ago} días`}
               {ago! >= 14 && '. Ya toca medirte.'}
             </p>
-            <div className="metric-grid">
-              {body.map((m) => (
-                <div key={m.key} className={`card metric is-${m.mood}`}>
-                  <small>{m.label}</small>
-                  <b>
-                    {formatQty(m.now)}
-                    {m.unit && <span> {m.unit}</span>}
-                  </b>
-                  {m.sinceFirst !== null ? (
-                    <span className="metric-diff">
-                      {m.sinceFirst > 0 ? '+' : m.sinceFirst < 0 ? '−' : ''}
-                      {formatQty(Math.abs(m.sinceFirst))} desde el {short(m.series[0].date)}
-                    </span>
-                  ) : (
-                    <span className="metric-diff">Primera medición</span>
-                  )}
-                  <Sparkline values={m.series.map((s) => s.value)} color={m.mood === 'good' ? 'var(--ok)' : m.mood === 'bad' ? 'var(--bad)' : 'var(--gold)'} height={28} />
-                </div>
-              ))}
-            </div>
+            <BodyCards measures={measures} heightCm={heightCm} />
             <ul className="card measure-list">
               {[...measures].reverse().map((m) => (
                 <li key={m.id}>
