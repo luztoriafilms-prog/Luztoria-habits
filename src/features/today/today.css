@@ -422,3 +422,33 @@
   color: var(--out);
   opacity: 1;
 }
+
+/* Dormir: botones y anotar a mano */
+.night-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.night-actions .btn-gold {
+  gap: 6px;
+}
+.night-edit {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.night-edit .field {
+  display: grid;
+  gap: 6px;
+}
+.night-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.night-delete {
+  margin-left: auto;
+  color: var(--bad);
+}

@@ -23,7 +23,7 @@ import { LogSheet } from '../log/LogSheet';
 import { HabitRow } from './HabitRow';
 import { VisionStrip } from './VisionStrip';
 import { DayCard } from '../day/DayCard';
-import { BedtimeNudge } from './BedtimeNudge';
+import { SleepCard } from './SleepCard';
 import { Nudges } from './Nudges';
 import './today.css';
 
@@ -164,15 +164,7 @@ export function TodayPage() {
 
       <VisionStrip date={current} />
       <Nudges date={current} />
-      <BedtimeNudge
-        now={now}
-        habits={habits}
-        onWake={(h, time) => {
-          setYesterday(false);
-          setWake(time);
-          setOpenId(h.id);
-        }}
-      />
+      <SleepCard now={now} habits={habits} />
 
       {!yesterday && <DayCard onOpen={setOpenId} />}
 
