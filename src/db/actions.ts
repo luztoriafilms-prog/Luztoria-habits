@@ -86,11 +86,36 @@ export async function removeLog(habitId: string, date: ISODate): Promise<void> {
 }
 
 /** Marca o desmarca una cosa de la lista. Todo = completo, algo = mínimo, nada = sin marca. */
-export async function setChecked(habit: Habit, date: ISODate, ids: string[]): Promise<void> {
+export async function setChecked(habit: Habit, date: ISODate, ids: string[], times?: Record<string, string>): Promise<void> {
   if (!ids.length) return removeLog(habit.id, date);
   const prev = await db.habitLogs.get([habit.id, date]);
   const all = itemsOn(habit, date).every((i) => ids.includes(i.id));
-  await saveLog({ ...prev, habitId: habit.id, date, level: all ? 'full' : 'minimum', checked: ids });
+  // Cada cosa guarda a qué hora la marcaste: la que elegiste, la que ya tenía, o ahora si es hoy.
+  const now = nowIfToday(date);
+  const at: Record<string, string> = {};
+  for (const id of ids) {
+    const t = times?.[id] ?? prev?.checkedAt?.[id] ?? now;
+    if (t) at[id] = t;
+  }
+  const next: Omit<HabitLog, 'updatedAt'> = { ...prev, habitId: habit.id, date, level: all ? 'full' : 'minimum', checked: ids, checkedAt: at };
+  if (!Object.keys(at).length) delete next.checkedAt;
+  await saveLog(next);
+}
+
+/** Cambia a qué hora hiciste una cosa de la lista. Si no estaba marcada, la marca con esa hora. */
+export async function setItemTime(habit: Habit, date: ISODate, itemId: string, time?: string): Promise<void> {
+  const prev = await db.habitLogs.get([habit.id, date]);
+  const checked = checkedOf(habit, prev);
+  if (!checked.includes(itemId)) {
+    if (time) await setChecked(habit, date, [...checked, itemId], { [itemId]: time });
+    return;
+  }
+  const at = { ...prev?.checkedAt };
+  if (time) at[itemId] = time;
+  else delete at[itemId];
+  const next: Omit<HabitLog, 'updatedAt'> = { ...prev!, checkedAt: at };
+  if (!Object.keys(at).length) delete next.checkedAt;
+  await saveLog(next);
 }
 
 /**

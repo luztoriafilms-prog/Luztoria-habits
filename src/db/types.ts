@@ -143,6 +143,8 @@ export interface HabitLog extends Synced {
   reading?: ReadingSession[];
   /** ids de CheckItem marcados */
   checked?: string[];
+  /** Hora real 'HH:MM' en que marcaste cada cosa de la lista, por id */
+  checkedAt?: Record<string, string>;
   /** Hora real en que lo hiciste 'HH:MM'. Entre las 12 y las 3 a. m. es de madrugada (cuenta para `date`). */
   doneAt?: string;
   /** Horas reales 'HH:MM' de la noche anterior a `date` */

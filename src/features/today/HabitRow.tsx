@@ -241,10 +241,15 @@ function CheckStrip({ habit, log, date, clockNow, onCheck, onOpen }: { habit: Ha
           >
             {on && <Check size={13} strokeWidth={2.8} aria-hidden />}
             {i.name}
-            {i.time && <small>{formatTime(i.time)}</small>}
+            {on && log?.checkedAt?.[i.id] ? <small>{formatTime(log.checkedAt[i.id])}</small> : i.time && <small>{formatTime(i.time)}</small>}
           </button>
         );
       })}
+      {checked.length > 0 && (
+        <button type="button" className="strip-more" onClick={onOpen}>
+          <Clock size={14} aria-hidden /> Cambiar la hora
+        </button>
+      )}
       <button type="button" className="strip-more" onClick={onOpen}>
         <PackageX size={14} aria-hidden /> {missingOn(habit, date) === 'all' ? 'Ya tengo' : '¿No tenés alguna?'}
       </button>

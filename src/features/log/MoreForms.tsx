@@ -1,6 +1,6 @@
 import { Check, PackageX } from 'lucide-react';
 import { useState } from 'react';
-import { saveLog, setChecked, setOutOfStock } from '../../db/actions';
+import { saveLog, setChecked, setItemTime, setOutOfStock } from '../../db/actions';
 import type { LogLevel } from '../../db/types';
 import { addDays, WEEKDAY_NAME, weekday } from '../../domain/dates';
 import { isOut, itemsOn } from '../../domain/gaps';
@@ -78,7 +78,12 @@ export function ChecklistForm(props: FormProps) {
                   {i.name}
                   {out ? <small>No tengo · no cuenta en contra</small> : i.hint && <small>{i.hint}</small>}
                 </span>
-                {i.time && !out && <b>{formatTime(i.time)}</b>}
+                {i.time && !out && (
+                  <b>
+                    <small>Planeado</small>
+                    {formatTime(i.time)}
+                  </b>
+                )}
               </button>
               <button
                 type="button"
@@ -93,6 +98,21 @@ export function ChecklistForm(props: FormProps) {
                 {!out && <PackageX size={14} aria-hidden />}
                 {out ? 'Ya tengo' : 'No tengo'}
               </button>
+              {!out && (
+                <div className="item-time">
+                  <span>{on ? 'Lo hiciste a las' : '¿Ya lo hiciste? Poné la hora'}</span>
+                  <TimeField
+                    value={log?.checkedAt?.[i.id]}
+                    initial={i.time}
+                    label={`Hora en que hiciste ${i.name}`}
+                    onChange={(t) => {
+                      void setItemTime(habit, date, i.id, t);
+                      if (!on) vibrate(HAPTIC.minimum);
+                    }}
+                    onClear={() => void setItemTime(habit, date, i.id)}
+                  />
+                </div>
+              )}
             </li>
           );
         })}
