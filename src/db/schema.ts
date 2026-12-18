@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type {
+  BodyMeasure,
   Book,
   Affirmation,
   Goal,
@@ -32,6 +33,7 @@ export class AppDB extends Dexie {
   affirmations!: EntityTable<Affirmation, 'id'>;
 
   books!: EntityTable<Book, 'id'>;
+  measures!: EntityTable<BodyMeasure, 'id'>;
 
   constructor(name = 'habitos') {
     super(name);
@@ -55,6 +57,8 @@ export class AppDB extends Dexie {
     });
     // v3: libros de la sección Lectura.
     this.version(3).stores({ books: 'id, finishedAt' });
+    // v4: mediciones del cuerpo, en Entrenamiento.
+    this.version(4).stores({ measures: 'id, date' });
   }
 }
 
@@ -76,4 +80,5 @@ export const TABLES = [
   'visions',
   'affirmations',
   'books',
+  'measures',
 ] as const;

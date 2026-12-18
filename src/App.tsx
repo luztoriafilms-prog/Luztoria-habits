@@ -16,6 +16,7 @@ import { SettingsPage } from './features/settings/SettingsPage';
 import { ProgressPage } from './features/progress/ProgressPage';
 import { MorePage } from './app/MorePage';
 import { BookPage } from './features/reading/BookPage';
+import { TrainingPage } from './features/training/TrainingPage';
 import { ReadingPage } from './features/reading/ReadingPage';
 import { LogPage } from './features/log/LogPage';
 import { TodayPage } from './features/today/TodayPage';
@@ -38,6 +39,7 @@ export default function App() {
             <Route path="registro/:id" element={<LogPage />} />
             <Route path="progreso" element={<ProgressPage />} />
             <Route path="lectura" element={<ReadingPage />} />
+            <Route path="entreno" element={<TrainingPage />} />
             <Route path="lectura/:id" element={<BookPage />} />
             <Route path="journal" element={<JournalPage />} />
             <Route path="journal/:date" element={<JournalPage />} />

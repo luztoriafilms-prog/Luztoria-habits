@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import {
   BookOpen,
   ChartNoAxesColumn,
+  Dumbbell,
   Compass,
   Ellipsis,
   ListChecks,
@@ -31,6 +32,7 @@ const ALL: Item[] = [
   { to: '/habitos', label: 'Hábitos', icon: ListChecks },
   { to: '/progreso', label: 'Progreso', icon: ChartNoAxesColumn },
   { to: '/lectura', label: 'Lectura', icon: BookOpen },
+  { to: '/entreno', label: 'Entrenamiento', icon: Dumbbell },
   { to: '/vision', label: 'Visión', icon: Compass },
   { to: '/journal', label: 'Journal', icon: NotebookPen },
   { to: '/focus', label: 'Focus', icon: Timer },
@@ -39,9 +41,11 @@ const ALL: Item[] = [
   { to: '/ajustes', label: 'Ajustes', icon: Settings },
 ];
 
-/** En el celular caben 5 con «Más», que lleva todo lo demás. Journal y Focus también se abren desde Hoy. */
-const BASE = ['/', '/lectura', '/progreso', '/finanzas'];
-const MOBILE: Item[] = [...BASE.map((to) => ALL.find((i) => i.to === to)!), { to: '/mas', label: 'Más', icon: Ellipsis }];
+/** En el celular caben 6 con «Más», que lleva todo lo demás. Journal y Focus también se abren desde Hoy. */
+const BASE = ['/', '/lectura', '/entreno', '/progreso', '/finanzas'];
+/** Nombres cortos para que quepan 6 en la barra. */
+const SHORT: Record<string, string> = { '/entreno': 'Entreno' };
+const MOBILE: Item[] = [...BASE.map((to) => ({ ...ALL.find((i) => i.to === to)!, label: SHORT[to] ?? ALL.find((i) => i.to === to)!.label })), { to: '/mas', label: 'Más', icon: Ellipsis }];
 export const MORE_ITEMS = ALL.filter((i) => !BASE.includes(i.to));
 
 /** Dónde quedó cada pantalla, para volver al mismo lugar. */

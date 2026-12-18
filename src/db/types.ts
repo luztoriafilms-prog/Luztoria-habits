@@ -264,6 +264,25 @@ export interface WeeklyReview extends Synced {
   };
 }
 
+/** Una medición del cuerpo (báscula de bioimpedancia, como InBody). */
+export interface BodyMeasure extends Synced {
+  id: string;
+  date: ISODate;
+  /** kg */
+  weight?: number;
+  /** % de grasa */
+  fat?: number;
+  /** Masa muscular, kg */
+  muscle?: number;
+  /** Nivel de grasa visceral */
+  visceral?: number;
+  /** cm */
+  waist?: number;
+  /** Si la báscula da el IMC; si no, se calcula con la estatura */
+  bmi?: number;
+  note?: string;
+}
+
 export interface Setting extends Synced {
   key: string;
   value: unknown;

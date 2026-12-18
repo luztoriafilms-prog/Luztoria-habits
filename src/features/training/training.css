@@ -1,0 +1,341 @@
+.training .section-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 32px 0 14px;
+}
+.training .section-row .section-title {
+  margin: 0;
+}
+.muted-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Abdominales */
+.abs-offer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 14px 16px;
+  border-color: color-mix(in srgb, var(--gold) 40%, transparent);
+}
+.abs-offer > svg {
+  flex: none;
+  color: var(--gold);
+}
+.abs-offer span {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+.abs-offer small {
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+/* Muñequito */
+.body-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+}
+.body-map svg {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+}
+.body-map text {
+  fill: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.body-picked {
+  min-height: 21px;
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.tr-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.tr-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tr-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.muscle-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+  font-size: 14px;
+}
+.muscle-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.muscle-list li > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tr-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.tr-badge.is-up {
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+  color: #8fd29a;
+}
+.tr-badge.is-flat {
+  background: rgba(214, 178, 58, 0.16);
+  color: #e3c55c;
+}
+.tr-badge.is-down {
+  background: color-mix(in srgb, var(--bad) 22%, transparent);
+  color: #e3857e;
+}
+.tr-badge.is-none {
+  background: var(--surface-3);
+  color: var(--muted);
+  font-weight: 550;
+}
+
+/* Rutinas */
+.routine-list {
+  display: grid;
+  gap: 12px;
+}
+.routine-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+.routine-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.routine-head > span:first-child {
+  display: grid;
+  gap: 2px;
+}
+.routine-head b {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+}
+.routine-head small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.ex-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ex-list li {
+  display: grid;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.ex-top,
+.ex-mid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ex-top b {
+  font-weight: 600;
+}
+.ex-mid > span {
+  flex: none;
+  font-size: 14px;
+}
+.ex-mid small {
+  color: var(--muted);
+}
+.ex-mid .spark {
+  flex: 1;
+  max-width: 140px;
+  min-width: 60px;
+}
+.ex-muscle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.ex-muscle select {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  color-scheme: dark;
+}
+
+/* Medición */
+.body-empty {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+}
+.body-empty p {
+  margin: 0;
+  line-height: 1.5;
+}
+.body-when {
+  margin: -4px 0 12px;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.body-when.is-due {
+  color: var(--gold);
+}
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.metric {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+}
+.metric small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.metric b {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.metric b span {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.metric-diff {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.metric.is-good .metric-diff {
+  color: #8fd29a;
+}
+.metric.is-bad .metric-diff {
+  color: #e3857e;
+}
+.spark {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.measure-list {
+  margin: 12px 0 0;
+  padding: 4px 16px;
+  list-style: none;
+}
+.measure-list li + li {
+  border-top: 1px solid var(--line);
+}
+.measure-list button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.measure-list small {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.measure-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+}
+.measure-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.measure-input input {
+  flex: 1;
+  min-width: 0;
+}
+.measure-input small {
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+.measure-form {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 900px) {
+  .metric-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.routine-card,
+.routine-card > *,
+.ex-list li {
+  min-width: 0;
+}
+.ex-muscle select {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
