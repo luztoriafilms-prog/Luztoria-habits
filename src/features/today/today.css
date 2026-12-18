@@ -418,3 +418,7 @@
 .habit-row.is-out .habit-sub {
   color: var(--out);
 }
+.habit-after.habit-late {
+  color: var(--out);
+  opacity: 1;
+}

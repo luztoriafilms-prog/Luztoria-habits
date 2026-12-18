@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Check, CircleSlash, Clock, Link2, PackageX, PenLine, Timer, X } from 'lucide-react';
+import { Check, CircleSlash, Clock, Link2, Moon, PackageX, PenLine, Timer, X } from 'lucide-react';
+import { isLateNight } from '../../domain/lateNight';
 import { useState } from 'react';
 import type { Habit, HabitLog, ISODate, LogLevel } from '../../db/types';
 import { Icon } from '../../components/ui/Icon';
@@ -35,6 +36,8 @@ interface Props {
   /** Hora actual 'HH:MM', para avisar lo atrasado de una lista */
   clockNow: string;
   onDetail: () => void;
+  /** Día ya cerrado: ofrecer poner a qué hora lo hiciste */
+  askTime?: boolean;
   onCheck: (ids: string[]) => void;
   onTap: () => Promise<LogLevel | null>;
   onLongPress: () => Promise<LogLevel | null>;
@@ -42,7 +45,7 @@ interface Props {
 
 const HOLD_MS = 500;
 
-export function HabitRow({ habit, log, date, suggestion, week, clockNow, onDetail, onCheck, onTap, onLongPress }: Props) {
+export function HabitRow({ habit, log, date, suggestion, week, clockNow, onDetail, askTime, onCheck, onTap, onLongPress }: Props) {
   const level = log?.level;
   const reduce = useReducedMotion();
   const [burstKey, setBurstKey] = useState(0);
@@ -112,6 +115,11 @@ export function HabitRow({ habit, log, date, suggestion, week, clockNow, onDetai
         <span className="habit-text">
           <span className="habit-name">{habit.name}</span>
           {subtitle && <span className="habit-sub">{subtitle}</span>}
+          {isLateNight(log, habit) && (
+            <span className="habit-after habit-late">
+              <Moon size={12} aria-hidden /> De madrugada · {formatTime(log!.doneAt!)}
+            </span>
+          )}
           {habit.time && !level && (
             <span className="habit-after">
               <Clock size={12} aria-hidden /> {formatTime(habit.time)}
@@ -145,6 +153,12 @@ export function HabitRow({ habit, log, date, suggestion, week, clockNow, onDetai
       </div>
       {kind === 'checklist' && <CheckStrip habit={habit} log={log} date={date} clockNow={clockNow} onCheck={onCheck} onOpen={onDetail} />}
       {isTracked(habit) && kind !== 'checklist' && <DetailStrip habit={habit} log={log} suggestion={suggestion} onOpen={onDetail} />}
+      {askTime && log && log.level !== 'fail' && !isTracked(habit) && kind !== 'checklist' && (
+        <button type="button" className="habit-detail" onClick={onDetail}>
+          <Clock size={14} aria-hidden />
+          <span>{log.doneAt ? (isLateNight(log, habit) ? "Cambiar la hora" : `Lo hiciste a las ${formatTime(log.doneAt)} · cambiar`) : '¿A qué hora lo hiciste?'}</span>
+        </button>
+      )}
     </motion.li>
   );
 }

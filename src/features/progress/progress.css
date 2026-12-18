@@ -222,3 +222,50 @@
     padding: 16px;
   }
 }
+.late-card {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+}
+.late-card p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  line-height: 1.45;
+}
+.late-card p svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--out);
+}
+.late-card ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.late-card li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.late-card .habit-icon {
+  width: 32px;
+  height: 32px;
+}
+.late-name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.late-name small,
+.late-card > small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.late-card li b {
+  color: var(--out);
+  white-space: nowrap;
+}

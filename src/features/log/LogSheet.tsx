@@ -1,11 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Minus, Plus, Timer, Trash2 } from 'lucide-react';
+import { Minus, Moon, Plus, Timer, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { db } from '../../db/schema';
-import { saveLog, setHabitTime } from '../../db/actions';
-import type { Exercise, LogLevel } from '../../db/types';
+import { saveLog, setDoneAt, setHabitTime } from '../../db/actions';
+import type { Exercise, Habit, HabitLog, ISODate, LogLevel } from '../../db/types';
+import { isLateClock } from '../../domain/lateNight';
 import { unitMinutes } from '../../domain/focus';
-import { formatLongDate } from '../../domain/dates';
+import { formatLongDate, livedDay } from '../../domain/dates';
 import { parseMoney } from '../../domain/format';
 import {
   amountOf,
@@ -46,15 +47,46 @@ export function LogSheet(props: LogProps) {
     <Sheet title={habit.name} eyebrow={formatLongDate(date)} onClose={props.onClose}>
       {!['sleep', 'checklist'].includes(trackingOf(habit)) && (
         <div className="sheet-time">
-          <span>A qué hora lo hacés</span>
+          <span>Lo planeás a las</span>
           <TimeField value={habit.time} label={`Hora de ${habit.name}`} onChange={(t) => void setHabitTime(habit.id, t)} onClear={() => void setHabitTime(habit.id)} />
         </div>
       )}
+      {!['sleep', 'checklist'].includes(trackingOf(habit)) && <DoneAt habit={habit} date={date} log={data.log} />}
       <Form {...props} log={data.log} logs={data.logs} />
     </Sheet>
   );
 }
 
+
+/** A qué hora lo hiciste de verdad. De madrugada cuenta para el día anterior, y queda marcado. */
+function DoneAt({ habit, date, log }: { habit: Habit; date: ISODate; log?: HabitLog }) {
+  // Antes de guardar la marca, la hora se recuerda aquí y se usa al guardar.
+  const [early, setEarly] = useState<string>();
+  const value = log ? log.doneAt : early;
+  const pick = (t?: string) => {
+    setEarly(t);
+    void setDoneAt(habit.id, date, t);
+  };
+  return (
+    <div className="sheet-done">
+      <div className="sheet-time">
+        <span>Lo hiciste a las</span>
+        <TimeField
+          value={value}
+          label={`Hora en que hiciste ${habit.name}`}
+          initial={date < livedDay() ? '00:30' : undefined}
+          onChange={pick}
+          onClear={() => pick(undefined)}
+        />
+      </div>
+      {isLateClock(value) && (
+        <p className="sheet-late">
+          <Moon size={14} aria-hidden /> De madrugada: cuenta para el {formatLongDate(date)} y queda marcado en Progreso.
+        </p>
+      )}
+    </div>
+  );
+}
 
 const toNumber = (s: string): number | null => {
   const n = parseMoney(s);

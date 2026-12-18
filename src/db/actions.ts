@@ -2,7 +2,34 @@ import { db } from './schema';
 import type { Habit, HabitLog, ISODate, LogLevel, Setting } from './types';
 import { addDays, livedDay } from '../domain/dates';
 import { itemsOn, setGap } from '../domain/gaps';
-import { checkedOf } from '../domain/tracking';
+import { checkedOf, clockOf } from '../domain/tracking';
+
+/** Hora elegida en la hoja antes de que exista la marca: se usa al guardarla, si es pronto. */
+const pendingDone = new Map<string, { time: string; at: number }>();
+const takePending = (key: string): string | undefined => {
+  const p = pendingDone.get(key);
+  pendingDone.delete(key);
+  return p && Date.now() - p.at < 30 * 60 * 1000 ? p.time : undefined;
+};
+/** Si lo marcás en el día que estás viviendo, la hora es ahora (pasada la medianoche, de madrugada). */
+const nowIfToday = (date: ISODate): string | undefined => (date === livedDay() ? clockOf(new Date()) : undefined);
+
+/** Cambia a qué hora lo hiciste. Sin hora, se quita. */
+export async function setDoneAt(habitId: string, date: ISODate, time?: string): Promise<void> {
+  const key = `${habitId}|${date}`;
+  await db.transaction('rw', db.habitLogs, async () => {
+    const prev = await db.habitLogs.get([habitId, date]);
+    if (!prev) {
+      if (time) pendingDone.set(key, { time, at: Date.now() });
+      else pendingDone.delete(key);
+      return;
+    }
+    const next: HabitLog = { ...prev, updatedAt: Date.now() };
+    if (time) next.doneAt = time;
+    else delete next.doneAt;
+    await db.habitLogs.put(next);
+  });
+}
 
 async function tombstone(table: string, key: string) {
   await db.tombstones.put({ id: `${table}|${key}`, table, key, deletedAt: Date.now() });
@@ -27,6 +54,8 @@ export async function toggleLog(
     }
     const log: HabitLog = { habitId, date, level, updatedAt: Date.now() };
     if (value !== undefined) log.value = value;
+    const doneAt = takePending(`${habitId}|${date}`) ?? current?.doneAt ?? nowIfToday(date);
+    if (doneAt) log.doneAt = doneAt;
     await db.habitLogs.put(log);
     await db.tombstones.delete(`habitLogs|${habitId}|${date}`);
     return level;
@@ -36,7 +65,15 @@ export async function toggleLog(
 /** Guarda el detalle de un día: cantidad, nota o entrenamiento. */
 export async function saveLog(log: Omit<HabitLog, 'updatedAt'>): Promise<void> {
   await db.transaction('rw', [db.habitLogs, db.tombstones], async () => {
-    await db.habitLogs.put({ ...log, updatedAt: Date.now() });
+    const next: HabitLog = { ...log, updatedAt: Date.now() };
+    // La hora se queda la primera vez que lo marcaste, aunque después cambiés lo anotado.
+    if (!('doneAt' in log)) {
+      const prev = await db.habitLogs.get([log.habitId, log.date]);
+      const doneAt = takePending(`${log.habitId}|${log.date}`) ?? prev?.doneAt ?? (log.sleep ? undefined : nowIfToday(log.date));
+      if (doneAt) next.doneAt = doneAt;
+    }
+    if (!next.doneAt) delete next.doneAt;
+    await db.habitLogs.put(next);
     await db.tombstones.delete(`habitLogs|${log.habitId}|${log.date}`);
   });
 }

@@ -618,3 +618,17 @@ input[type='time'] {
   font-size: 14px;
   color: var(--text-2);
 }
+.sheet-done {
+  margin: -6px 0 16px;
+}
+.sheet-done .sheet-time {
+  margin-bottom: 0;
+}
+.sheet-late {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--out);
+}

@@ -116,6 +116,7 @@ export function TodayPage() {
       week={h.frequency.kind === 'weekly' ? weekText(doneInWeek(h, idx, date), h.frequency.times) : undefined}
       suggestion={isWorkout(h) ? nextRoutine((workoutLogs ?? []).filter((l) => l.habitId === h.id), date) : trackingOf(h) === 'reading' && workoutLogs && books ? nextReading(books, workoutLogs.filter((l) => l.habitId === h.id)) : undefined}
       onDetail={() => setOpenId(h.id)}
+      askTime={yesterday}
       onCheck={(ids) => {
         void setChecked(h, date, ids);
         vibrate(HAPTIC.minimum);
@@ -155,8 +156,8 @@ export function TodayPage() {
         {(yesterday || late) && (
           <p>
             {yesterday
-              ? `Estás marcando lo del ${formatLongDate(date)}.`
-              : `Ya pasó la medianoche, pero hasta las ${DAY_CLOSES}:00 a. m. seguís sumando al ${formatLongDate(date)}.`}
+              ? `Estás marcando lo del ${formatLongDate(date)}. Si algo lo hiciste de madrugada, abrilo y poné la hora.`
+              : `Ya pasó la medianoche, pero hasta las ${DAY_CLOSES}:00 a. m. seguís sumando al ${formatLongDate(date)}. Lo que marqués ahora queda como de madrugada.`}
           </p>
         )}
       </div>
