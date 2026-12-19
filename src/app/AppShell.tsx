@@ -41,9 +41,9 @@ const ALL: Item[] = [
   { to: '/ajustes', label: 'Ajustes', icon: Settings },
 ];
 
-/** En el celular caben 6 con «Más», que lleva todo lo demás. Journal y Focus también se abren desde Hoy. */
-const BASE = ['/', '/lectura', '/entreno', '/progreso', '/finanzas'];
-/** Nombres cortos para que quepan 6 en la barra. */
+/** En el celular caben 7 con «Más», que lleva todo lo demás. Focus también se abre desde Hoy. */
+const BASE = ['/', '/journal', '/lectura', '/entreno', '/progreso', '/finanzas'];
+/** Nombres cortos para que quepan 7 en la barra. */
 const SHORT: Record<string, string> = { '/entreno': 'Entreno' };
 const MOBILE: Item[] = [...BASE.map((to) => ({ ...ALL.find((i) => i.to === to)!, label: SHORT[to] ?? ALL.find((i) => i.to === to)!.label })), { to: '/mas', label: 'Más', icon: Ellipsis }];
 export const MORE_ITEMS = ALL.filter((i) => !BASE.includes(i.to));
